@@ -710,6 +710,7 @@
 
         function composeGameBuffer(st) {
             const buffer = st.map.map(row => row.slice());
+            if (st.game.id === 'tetris') buffer.tetrisTiles = [];
             st.game.render(st, buffer);
             if (st.over && st.result === 'win') renderMissionSuccess(buffer);
             return buffer;
@@ -722,7 +723,8 @@
             }
             if (!state) return;
             const buffer = composeGameBuffer(state);
-            drawBuffer(buffer);
+            if (state.game.id === 'tetris') drawTetrisHD(state, buffer);
+            else drawBuffer(buffer);
             statusText.textContent = state.message || (state.running ? '진행 중' : '대기');
             scoreText.textContent = state.game.scoreText ? state.game.scoreText(state) : String(state.score || 0);
             goalText.textContent = state.game.goalText ? state.game.goalText(state) : state.goal;
@@ -2823,6 +2825,7 @@
             const pixelX = TETRIS_X + x * TETRIS_CELL;
             const pixelY = TETRIS_Y + y * TETRIS_CELL;
             rect(buffer, pixelX, pixelY, TETRIS_CELL, TETRIS_CELL, color);
+            if (buffer.tetrisTiles) buffer.tetrisTiles.push({x: pixelX, y: pixelY, color});
         }
 
         function tetrisSpecialColor(special, index, tick, darkPhase = false) {
@@ -2860,6 +2863,7 @@
                     ? tetrisSpecialColor(descriptor.special, index, st.tick, Math.floor(st.tick / 2) % 2 === 0)
                     : TETRIS_COLORS[descriptor.type];
                 rect(buffer, startX + cell.x * TETRIS_CELL, startY + cell.y * TETRIS_CELL, TETRIS_CELL, TETRIS_CELL, color);
+                if (buffer.tetrisTiles) buffer.tetrisTiles.push({x: startX + cell.x * TETRIS_CELL, y: startY + cell.y * TETRIS_CELL, color});
             });
         }
 
@@ -2932,6 +2936,160 @@
             const progressWidth = Math.min(20, Math.round(st.lines / TETRIS_TARGET_LINES * 20));
             if (progressWidth) rect(buffer, 36, 27, progressWidth, 3, C.green);
             for (let levelMark = 1; levelMark <= Math.min(9, st.level); levelMark++) setPixel(buffer, 36 + levelMark * 2, 34, C.yellow);
+        }
+
+        // Game 8 only: keep the 60×60 simulation, but rasterize a six-times
+        // finer pixel-art surface. Tile records come from the existing renderer.
+        const TETRIS_RENDER_SCALE = 6;
+
+        function tetrisTint(hex, mix, amount) {
+            const value = parseInt(hex.slice(1), 16);
+            const channels = [value >> 16, (value >> 8) & 255, value & 255];
+            return '#' + channels.map(channel =>
+                Math.round(channel + (mix - channel) * amount).toString(16).padStart(2, '0')
+            ).join('');
+        }
+
+        function drawTetrisHD(st, buffer) {
+            const scale = TETRIS_RENDER_SCALE;
+            const size = SIZE * scale;
+            if (gameCanvas.width !== size || gameCanvas.height !== size) {
+                gameCanvas.width = size;
+                gameCanvas.height = size;
+            }
+            ctx.imageSmoothingEnabled = false;
+            const fill = (x, y, w, h, color) => {
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y, w, h);
+            };
+            const logical = (x, y, w, h, color) => fill(x * scale, y * scale, w * scale, h * scale, color);
+            const text = (x, y, value, color = '#a0b7cc', font = '9px monospace') => {
+                ctx.fillStyle = color;
+                ctx.font = font;
+                ctx.textBaseline = 'top';
+                ctx.fillText(value, x, y);
+            };
+            // The old pixel buffer remains authoritative for every visible effect.
+            // Backgrounds are treated separately so empty tiles have a subtle grid.
+            fill(0, 0, size, size, '#101927');
+            for (let y = 0; y < size; y += 4) {
+                const tone = 12 + Math.floor(y / size * 9);
+                fill(0, y, size, 4, 'rgb(' + tone + ',' + (tone + 9) + ',' + (tone + 22) + ')');
+            }
+            for (let y = 12; y < size - 6; y += 12) {
+                for (let x = 6 + ((y / 12) % 2) * 6; x < size - 6; x += 12) {
+                    fill(x, y, 1, 1, '#263448');
+                }
+            }
+            logical(2, 4, 30, 52, '#182d42');
+            fill(12, 24, 180, 2, '#6d8ca5');
+            fill(12, 26, 2, 308, '#425d78');
+            fill(190, 26, 2, 308, '#080f1b');
+            fill(12, 334, 180, 2, '#080f1b');
+            logical(TETRIS_X, TETRIS_Y, 28, 50, '#090f1c');
+            for (let y = 0; y < TETRIS_HEIGHT; y++) {
+                for (let x = 0; x < TETRIS_WIDTH; x++) {
+                    const px = TETRIS_X * scale + x * 12;
+                    const py = TETRIS_Y * scale + y * 12;
+                    fill(px, py, 11, 11, (x + y) % 2 ? '#111c2b' : '#101a28');
+                    fill(px, py, 11, 1, '#182637');
+                }
+            }
+            // Reuse the existing side-panel locations and progress/level values.
+            fill(204, 24, 144, 216, '#080f1b');
+            fill(206, 26, 140, 212, '#182739');
+            fill(207, 27, 138, 1, '#526c83');
+            fill(209, 29, 134, 207, '#101b2a');
+            logical(35, 7, 22, 16, '#253c50');
+            fill(210, 42, 132, 1, '#6c879d');
+            fill(210, 43, 1, 95, '#4d657c');
+            fill(211, 43, 130, 94, '#0a1422');
+            for (let y = 48; y < 134; y += 6) {
+                for (let x = 216; x < 338; x += 6) fill(x, y, 1, 1, '#16283b');
+            }
+            fill(214, 160, 124, 22, '#070e19');
+            fill(215, 161, 122, 20, '#3b536a');
+            fill(216, 162, 120, 18, '#0b1421');
+
+            // Preserve the original render order. Only the last tile at each
+            // location is drawn, and any later particle or trail stays on top.
+            const tiles = new Map();
+            for (const tile of buffer.tetrisTiles || []) tiles.set(tile.x + ',' + tile.y, tile);
+            const victory = st.over && st.result === 'win';
+            const inVictory = (x, y) => victory && x >= 6 && x < 54 && y >= 11 && y < 49;
+            const tilePixels = new Set();
+            for (const tile of tiles.values()) {
+                const {x, y, color} = tile;
+                const quadrants = [];
+                for (let dy = 0; dy < 2; dy++) {
+                    for (let dx = 0; dx < 2; dx++) {
+                        const xx = x + dx, yy = y + dy;
+                        if (inBounds(xx, yy) && !inVictory(xx, yy) && buffer[yy][xx] === color) {
+                            quadrants.push([xx, yy]);
+                            tilePixels.add(xx + ',' + yy);
+                        }
+                    }
+                }
+                if (!quadrants.length) continue;
+                const px = x * scale, py = y * scale;
+                ctx.save();
+                ctx.beginPath();
+                for (const [xx, yy] of quadrants) ctx.rect(xx * scale, yy * scale, scale, scale);
+                ctx.clip();
+                if (color === '#334155') {
+                    fill(px + 1, py + 1, 10, 10, '#25394a');
+                    fill(px + 1, py + 1, 10, 1, '#4d6880');
+                    fill(px + 1, py + 2, 1, 9, '#4d6880');
+                    fill(px + 3, py + 3, 6, 6, '#152638');
+                } else {
+                    fill(px, py, 12, 12, '#090f1b');
+                    fill(px + 1, py, 10, 11, tetrisTint(color, 0, .40));
+                    fill(px, py + 1, 12, 9, tetrisTint(color, 0, .42));
+                    fill(px + 1, py + 1, 10, 9, color);
+                    fill(px + 1, py + 1, 10, 1, tetrisTint(color, 255, .63));
+                    fill(px + 1, py + 2, 1, 7, tetrisTint(color, 255, .42));
+                    fill(px + 2, py + 2, 8, 2, tetrisTint(color, 255, .23));
+                    fill(px + 3, py + 4, 6, 4, tetrisTint(color, 0, .10));
+                    fill(px + 3, py + 4, 5, 1, tetrisTint(color, 255, .12));
+                    fill(px + 2, py + 9, 8, 1, tetrisTint(color, 0, .21));
+                    fill(px + 10, py + 2, 1, 8, tetrisTint(color, 0, .33));
+                    fill(px + 2, py + 2, 2, 1, '#fffbeb');
+                }
+                ctx.restore();
+            }
+            for (let y = 0; y < SIZE; y++) {
+                for (let x = 0; x < SIZE; x++) {
+                    const color = buffer[y][x];
+                    if (tilePixels.has(x + ',' + y)) continue;
+                    if (inVictory(x, y)) {
+                        logical(x, y, 1, 1, color);
+                        continue;
+                    }
+                    if (color === '#020617' || color === '#030712' || color === '#0f172a') continue;
+                    const px = x * scale, py = y * scale;
+                    if (color === '#1e3a8a' || color === C.slate) continue; // fine frame above
+                    if (color === C.green && x >= 36 && x < 56 && y >= 27 && y < 30) {
+                        fill(px, py, scale, scale, '#229b70');
+                        if (y === 27) fill(px, py, scale, 2, '#91f4c1');
+                        if (y === 29) fill(px, py + 4, scale, 2, '#146749');
+                    } else if (color === C.yellow && y === 34 && x >= 38 && x <= 54) {
+                        fill(px, py, 6, 6, '#785327');
+                        fill(px + 1, py + 1, 4, 4, '#f6d46c');
+                        fill(px + 1, py + 1, 3, 1, '#fff4c2');
+                    } else if (color === '#164e63') {
+                        fill(px + 1, py, 4, scale, '#15465c');
+                        fill(px + 2, py, 2, scale, '#4b91ab');
+                    } else {
+                        logical(x, y, 1, 1, color);
+                        fill(px + 1, py + 1, 3, 1, tetrisTint(color, 255, .45));
+                    }
+                }
+            }
+            if (!victory) {
+                text(212, 31, 'NEXT', '#a4bdd2');
+                text(216, 151, 'LINES', '#a4bdd2');
+                text(216, 192, 'LEVEL', '#a4bdd2');
+            }
         }
 
         function tetrisGoalText(st) {
