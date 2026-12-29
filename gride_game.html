@@ -1,0 +1,3828 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="60x60 픽셀 캔버스에서 즐기는 PC용 미니게임 10종">
+    <title>60x60 픽셀 미니게임 10종</title>
+    <style>
+        :root {
+            --bg: #edf2f7;
+            --panel: #ffffff;
+            --ink: #1f2937;
+            --muted: #667085;
+            --line: #d6dde8;
+            --accent: #2563eb;
+            --green: #16a34a;
+            --red: #dc2626;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 18px;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+        }
+
+        .app {
+            width: min(1120px, 100%);
+            margin: 0 auto;
+        }
+
+        header { margin-bottom: 12px; }
+
+        h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 14px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(31, 41, 55, 0.08);
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #344054;
+        }
+
+        select,
+        input {
+            padding: 7px 10px;
+            font-size: 13px;
+            border: 1px solid #c9d3e1;
+            border-radius: 6px;
+            background: #fff;
+            color: var(--ink);
+        }
+
+        #gameSelect { width: 280px; }
+        #colorSelect { width: 140px; }
+        #drawSizeInput { width: 70px; text-align: center; }
+
+        button {
+            padding: 7px 13px;
+            font-size: 13px;
+            border: 0;
+            border-radius: 6px;
+            color: #fff;
+            background: var(--accent);
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover { filter: brightness(0.94); }
+        button:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.3); outline-offset: 2px; }
+        #pauseBtn { background: #7c3aed; }
+        #resetBtn { background: var(--red); }
+        #saveBtn { background: var(--green); }
+        #soundBtn { background: #0f766e; }
+        #blankBtn { background: #475569; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 630px) minmax(280px, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .grid-shell {
+            min-width: 0;
+            padding: 13px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(31, 41, 55, 0.08);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 602px;
+            max-width: 100%;
+            height: auto;
+            aspect-ratio: 1;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            user-select: none;
+        }
+
+        #gameCanvas.draw-mode { cursor: crosshair; }
+        #gameCanvas:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.35); outline-offset: 3px; }
+
+        .side {
+            display: grid;
+            gap: 12px;
+        }
+
+        .card {
+            padding: 14px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(31, 41, 55, 0.08);
+        }
+
+        .card h2 {
+            margin: 0 0 8px;
+            font-size: 17px;
+        }
+
+        .card p {
+            margin: 0 0 8px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .stat {
+            display: grid;
+            grid-template-columns: 84px 1fr;
+            gap: 6px;
+            margin-top: 6px;
+            font-size: 13px;
+        }
+
+        .stat b { color: #344054; }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+            gap: 7px;
+            margin-top: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #334155;
+        }
+
+        .swatch {
+            width: 15px;
+            height: 15px;
+            border: 1px solid rgba(0, 0, 0, 0.16);
+            border-radius: 4px;
+        }
+
+        .keys {
+            color: #475569;
+            font-size: 13px;
+            line-height: 1.65;
+        }
+
+        code {
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: #eef2f7;
+            color: #1f2937;
+        }
+
+        @media (max-width: 920px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header>
+            <h1>60x60 픽셀 미니게임 10종</h1>
+            <div class="subtitle">작은 기호형 픽셀로 표현하고, 충돌·목표·판단 같은 게임 구성에 집중했습니다.</div>
+        </header>
+
+        <div class="toolbar">
+            <label for="gameSelect">게임 선택</label>
+            <select id="gameSelect"></select>
+            <button type="button" id="startBtn">시작</button>
+            <button type="button" id="pauseBtn">정지</button>
+            <button type="button" id="resetBtn">리셋</button>
+            <button type="button" id="soundBtn">음향 켜짐</button>
+            <button type="button" id="saveBtn">이미지 저장</button>
+            <label for="colorSelect">색상</label>
+            <select id="colorSelect">
+                <option value="#ffffff">흰색</option>
+                <option value="#243447">짙은 남색</option>
+                <option value="#07111f">검정</option>
+                <option value="#facc15">노랑</option>
+                <option value="#f59e0b">주황</option>
+                <option value="#ef4444">빨강</option>
+                <option value="#ec4899">핑크</option>
+                <option value="#3b82f6">파랑</option>
+                <option value="#22c55e">초록</option>
+                <option value="#22d3ee">청록</option>
+                <option value="#8b5cf6">보라</option>
+                <option value="#a16207">갈색</option>
+            </select>
+            <label for="drawSizeInput">크기</label>
+            <input type="number" id="drawSizeInput" value="60" min="5" max="100">
+            <button type="button" id="blankBtn">빈 격자</button>
+        </div>
+
+        <main class="layout">
+            <section class="grid-shell">
+                <canvas id="gameCanvas" width="60" height="60" tabindex="0" aria-label="픽셀 미니게임 화면"></canvas>
+            </section>
+
+            <aside class="side">
+                <section class="card">
+                    <h2 id="gameTitle">게임</h2>
+                    <p id="gameDesc">게임을 선택하세요.</p>
+                    <div class="stat"><b>상태</b><span id="statusText" aria-live="polite">대기</span></div>
+                    <div class="stat"><b>점수</b><span id="scoreText">0</span></div>
+                    <div class="stat"><b>목표</b><span id="goalText">-</span></div>
+                    <div class="legend" id="legend"></div>
+                </section>
+
+                <section class="card keys">
+                    <b>현재 게임 조작</b><br>
+                    <span id="controlsText"><code>방향키</code> 이동</span><br>
+                    <code>Enter</code> 게임 시작 · <code>Enter</code> 또는 <code>시작</code> 게임 진행 · <code>정지</code> 일시정지 · <code>리셋</code> 처음부터
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        'use strict';
+
+        const SIZE = 60;
+        const TICK_MS = 90;
+        const DRAW_DISPLAY_SIZE = 600;
+        const DRAW_GRID_COLOR = '#b8c4d4';
+
+        const C = {
+            empty: '#ffffff',
+            cream: '#fff7d6',
+            wall: '#243447',
+            black: '#07111f',
+            space: '#050816',
+            lineDark: '#172033',
+            gray: '#94a3b8',
+            slate: '#475569',
+            yellow: '#facc15',
+            gold: '#f59e0b',
+            orange: '#fb923c',
+            red: '#ef4444',
+            pink: '#ec4899',
+            blue: '#3b82f6',
+            cyan: '#22d3ee',
+            green: '#22c55e',
+            lime: '#a3e635',
+            darkGreen: '#166534',
+            purple: '#8b5cf6',
+            brown: '#a16207',
+            sand: '#fde68a',
+            softGreen: '#f0fdf4'
+        };
+
+        const gameCanvas = document.getElementById('gameCanvas');
+        const ctx = gameCanvas.getContext('2d');
+        const gameSelect = document.getElementById('gameSelect');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const soundBtn = document.getElementById('soundBtn');
+        const blankBtn = document.getElementById('blankBtn');
+        const colorSelect = document.getElementById('colorSelect');
+        const drawSizeInput = document.getElementById('drawSizeInput');
+        const gameTitle = document.getElementById('gameTitle');
+        const gameDesc = document.getElementById('gameDesc');
+        const statusText = document.getElementById('statusText');
+        const scoreText = document.getElementById('scoreText');
+        const goalText = document.getElementById('goalText');
+        const controlsText = document.getElementById('controlsText');
+        const legend = document.getElementById('legend');
+
+        let state = null;
+        let timer = null;
+        let mode = 'game';
+        let isPainting = false;
+        let paintMode = 'paint';
+        let drawSize = SIZE;
+        let drawPixels = [];
+        let audioContext = null;
+        let soundEnabled = true;
+        const AUDIO_VOLUME_SCALE = 1.5;
+
+        function ensureAudioContext() {
+            if (!soundEnabled) return null;
+            const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            if (!audioContext) audioContext = new AudioContextClass();
+            if (audioContext.state === 'suspended') audioContext.resume?.().catch?.(() => {});
+            return audioContext;
+        }
+
+        function playTone(frequency, duration = 0.06, type = 'square', volume = 0.025, delay = 0) {
+            const audio = ensureAudioContext();
+            if (!audio) return;
+            const oscillator = audio.createOscillator();
+            const gain = audio.createGain();
+            const startAt = audio.currentTime + delay;
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(frequency, startAt);
+            gain.gain.setValueAtTime(Math.min(0.3, volume * AUDIO_VOLUME_SCALE), startAt);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+            oscillator.connect(gain);
+            gain.connect(audio.destination);
+            oscillator.start(startAt);
+            oscillator.stop(startAt + duration);
+        }
+
+        function playNoise(duration = 0.14, volume = 0.035) {
+            const audio = ensureAudioContext();
+            if (!audio) return;
+            const length = Math.max(1, Math.floor(audio.sampleRate * duration));
+            const buffer = audio.createBuffer(1, length, audio.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let index = 0; index < length; index++) data[index] = Math.random() * 2 - 1;
+            const source = audio.createBufferSource();
+            const gain = audio.createGain();
+            source.buffer = buffer;
+            gain.gain.setValueAtTime(Math.min(0.3, volume * AUDIO_VOLUME_SCALE), audio.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + duration);
+            source.connect(gain);
+            gain.connect(audio.destination);
+            source.start();
+        }
+
+        function playTetrisSound(name, amount = 1) {
+            if (!soundEnabled) return;
+            if (name === 'start') [262, 330, 392].forEach((note, index) => playTone(note, 0.13, 'square', 0.065, index * 0.07));
+            if (name === 'move') playTone(170, 0.045, 'square', 0.045);
+            if (name === 'rotate') playTone(340, 0.07, 'square', 0.06);
+            if (name === 'drop') playTone(105, 0.11, 'triangle', 0.09);
+            if (name === 'lock') playTone(80, 0.085, 'square', 0.07);
+            if (name === 'erase') {
+                for (let index = 0; index < amount; index++) playTone(360 + index * 90, 0.1, 'square', 0.075, index * 0.055);
+            }
+            if (name === 'line') {
+                const notes = amount === 4 ? [330, 440, 550, 740] : Array.from({ length: amount + 1 }, (_, index) => 360 + index * 100);
+                notes.forEach((note, index) => playTone(note, 0.13, 'square', 0.08, index * 0.06));
+            }
+            if (name === 'level') [440, 550, 660].forEach((note, index) => playTone(note, 0.14, 'triangle', 0.07, index * 0.08));
+            if (name === 'bomb') {
+                playNoise(0.2, 0.12);
+                playTone(55, 0.23, 'sawtooth', 0.1);
+            }
+            if (name === 'success') [523, 659, 784, 1047].forEach((note, index) => playTone(note, 0.22, 'square', 0.08, index * 0.11));
+            if (name === 'fail') [220, 174, 130].forEach((note, index) => playTone(note, 0.24, 'sawtooth', 0.07, index * 0.13));
+        }
+
+        function playToneSequence(notes, duration = 0.1, type = 'square', volume = 0.05, gap = 0.06) {
+            notes.forEach((note, index) => playTone(note, duration, type, volume, index * gap));
+        }
+
+        function playArcadeSound(name, value = 0) {
+            if (!soundEnabled) return;
+            if (name === 'start') {
+                const root = 220 + (value % 8) * 18;
+                playToneSequence([root, root * 1.25, root * 1.5], 0.11, 'square', 0.055, 0.065);
+            }
+            if (name === 'success') playToneSequence([523, 659, 784, 1047, 1319], 0.24, 'square', 0.085, 0.115);
+            if (name === 'fail') {
+                playNoise(0.13, 0.055);
+                playToneSequence([220, 174, 130], 0.24, 'sawtooth', 0.07, 0.13);
+            }
+            if (name === 'draw') playToneSequence([294, 349, 294], 0.15, 'triangle', 0.06, 0.1);
+            if (name === 'pac-food') playToneSequence([230 + value % 6 * 28, 310 + value % 6 * 28], 0.055, 'square', 0.045, 0.035);
+            if (name === 'pac-warning') playToneSequence([880, 660, 880], 0.1, 'square', 0.055, 0.12);
+            if (name === 'pac-boost') playToneSequence([330, 440, 550], 0.13, 'sawtooth', 0.06, 0.07);
+            if (name === 'snake-turn') playTone(190, 0.035, 'square', 0.028);
+            if (name === 'snake-apple') playToneSequence([360 + value * 5, 540 + value * 6], 0.08, 'square', 0.055, 0.05);
+            if (name === 'plane-shot') playTone(620, 0.055, 'square', 0.05);
+            if (name === 'plane-kill') playToneSequence([210, 120], 0.08, 'sawtooth', 0.055, 0.045);
+            if (name === 'plane-hit') { playNoise(0.12, 0.07); playTone(95, 0.15, 'sawtooth', 0.065); }
+            if (name === 'tank-shot') playTone(120, 0.085, 'square', 0.07);
+            if (name === 'tank-brick') playToneSequence([150, 95], 0.07, 'square', 0.055, 0.035);
+            if (name === 'tank-steel') playTone(760, 0.075, 'square', 0.055);
+            if (name === 'tank-kill') { playNoise(0.1, 0.065); playTone(72, 0.14, 'sawtooth', 0.07); }
+            if (name === 'tank-hit') playToneSequence([180, 90], 0.14, 'sawtooth', 0.065, 0.08);
+            if (name === 'base-hit') { playNoise(0.18, 0.09); playTone(52, 0.25, 'sawtooth', 0.085); }
+            if (name === 'cycle-turn') playTone(410, 0.04, 'square', 0.035);
+            if (name === 'item-spawn') playToneSequence([740, 880], 0.09, 'triangle', 0.055, 0.08);
+            if (name === 'boost') playToneSequence([330, 495, 660, 880], 0.1, 'sawtooth', 0.06, 0.055);
+            if (name === 'upgrade') playToneSequence([440, 554, 659], 0.13, 'square', 0.06, 0.075);
+            if (name === 'crash') { playNoise(0.18, 0.1); playTone(62, 0.22, 'sawtooth', 0.09); }
+            if (name === 'breakout-launch') playToneSequence([220, 440], 0.08, 'square', 0.055, 0.05);
+            if (name === 'breakout-paddle') playTone(290, 0.045, 'square', 0.04);
+            if (name === 'breakout-brick') playTone(380 + Math.max(0, value) * 85, 0.055, 'square', 0.045);
+            if (name === 'breakout-steel') playTone(820, 0.055, 'square', 0.05);
+            if (name === 'item-drop') playToneSequence([500, 620], 0.06, 'triangle', 0.04, 0.045);
+            if (name === 'item-missile') playToneSequence([180, 260, 360], 0.08, 'square', 0.06, 0.055);
+            if (name === 'item-fireball') playToneSequence([180, 360, 720], 0.1, 'sawtooth', 0.06, 0.055);
+            if (name === 'item-multiball') playToneSequence([440, 550, 660], 0.1, 'triangle', 0.06, 0.045);
+            if (name === 'missile-shot') playTone(760, 0.06, 'square', 0.05);
+            if (name === 'life-lost') playToneSequence([260, 190, 120], 0.16, 'triangle', 0.065, 0.1);
+            if (name === 'speed-up') playToneSequence([390, 520, 700], 0.1, 'square', 0.055, 0.06);
+            if (name === 'memory-count') playTone(value <= 3 ? 720 : 480, value <= 3 ? 0.11 : 0.065, 'square', value <= 3 ? 0.06 : 0.04);
+            if (name === 'memory-cursor') playTone(250, 0.03, 'square', 0.025);
+            if (name === 'card-select') playToneSequence([330, 440], 0.06, 'triangle', 0.05, 0.04);
+            if (name === 'card-deselect') playTone(230, 0.07, 'triangle', 0.04);
+            if (name === 'card-flip') playToneSequence([300, 500], 0.07, 'square', 0.05, 0.035);
+            if (name === 'card-match') playToneSequence([440, 660, 880], 0.12, 'triangle', 0.065, 0.065);
+            if (name === 'card-mismatch') playToneSequence([240, 180], 0.15, 'sawtooth', 0.055, 0.09);
+            if (name === 'maze-place') playToneSequence([180, 240], 0.07, 'square', 0.05, 0.04);
+            if (name === 'maze-fuse') playTone(640, 0.04, 'square', 0.028);
+            if (name === 'maze-blast') { playNoise(0.15, 0.09); playToneSequence([110, 70], 0.18, 'sawtooth', 0.08, 0.05); }
+            if (name === 'maze-break') playToneSequence([210, 130], 0.09, 'square', 0.055, 0.035);
+            if (name === 'maze-item') playToneSequence([440, 660, 880], 0.09, 'triangle', 0.055, 0.055);
+            if (name === 'maze-enemy') { playNoise(0.1, 0.065); playTone(85, 0.13, 'sawtooth', 0.065); }
+            if (name === 'maze-exit') playToneSequence([392, 523, 659], 0.13, 'square', 0.065, 0.075);
+            if (name === 'maze-shield') playToneSequence([520, 780], 0.11, 'triangle', 0.06, 0.07);
+            if (name === 'frog-jump') playToneSequence([320, 430], 0.055, 'square', 0.045, 0.035);
+            if (name === 'frog-goal') playToneSequence([440, 660, 880, 1100], 0.12, 'triangle', 0.07, 0.07);
+            if (name === 'frog-hit') { playNoise(0.1, 0.06); playToneSequence([180, 110], 0.13, 'sawtooth', 0.06, 0.07); }
+            if (name === 'frog-water') playToneSequence([250, 190, 140], 0.11, 'triangle', 0.055, 0.06);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundBtn.textContent = soundEnabled ? '음향 켜짐' : '음향 꺼짐';
+            if (soundEnabled) {
+                ensureAudioContext();
+                playTone(440, 0.1, 'square', 0.08);
+            }
+        }
+
+        function makeMap(background = C.empty) {
+            return Array.from({ length: SIZE }, () => Array(SIZE).fill(background));
+        }
+
+        function inBounds(x, y) {
+            return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
+        }
+
+        function key(x, y) {
+            return `${x},${y}`;
+        }
+
+        function dot(map, x, y, color) {
+            if (inBounds(x, y)) map[y][x] = color;
+        }
+
+        function rect(map, x, y, width, height, color) {
+            for (let yy = y; yy < y + height; yy++) {
+                for (let xx = x; xx < x + width; xx++) dot(map, xx, yy, color);
+            }
+        }
+
+        function hline(map, x1, x2, y, color) {
+            for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) dot(map, x, y, color);
+        }
+
+        function vline(map, x, y1, y2, color) {
+            for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) dot(map, x, y, color);
+        }
+
+        function border(map, color = C.wall) {
+            hline(map, 0, SIZE - 1, 0, color);
+            hline(map, 0, SIZE - 1, SIZE - 1, color);
+            vline(map, 0, 0, SIZE - 1, color);
+            vline(map, SIZE - 1, 0, SIZE - 1, color);
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffle(items) {
+            for (let index = items.length - 1; index > 0; index--) {
+                const other = randInt(0, index);
+                [items[index], items[other]] = [items[other], items[index]];
+            }
+            return items;
+        }
+
+        function distance(a, b) {
+            return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+        }
+
+        function samePos(a, b) {
+            return a.x === b.x && a.y === b.y;
+        }
+
+        function isSolid(st, x, y) {
+            return !inBounds(x, y) || st.solid.has(st.map[y][x]);
+        }
+
+        function movePoint(st, entity, dx, dy) {
+            const nx = entity.x + dx;
+            const ny = entity.y + dy;
+            if (isSolid(st, nx, ny)) return false;
+            entity.x = nx;
+            entity.y = ny;
+            entity.dir = { x: dx, y: dy };
+            return true;
+        }
+
+        function createBaseState(map, solid, goal) {
+            return {
+                map,
+                solid: new Set(solid),
+                goal,
+                score: 0,
+                tick: 0,
+                running: false,
+                over: false,
+                message: '시작 대기'
+            };
+        }
+
+        function setPixel(buffer, x, y, color) {
+            if (inBounds(x, y)) buffer[y][x] = color;
+        }
+
+        function drawPlus(buffer, x, y, color) {
+            setPixel(buffer, x, y, color);
+            setPixel(buffer, x - 1, y, color);
+            setPixel(buffer, x + 1, y, color);
+            setPixel(buffer, x, y - 1, color);
+            setPixel(buffer, x, y + 1, color);
+        }
+
+        function drawArrow(buffer, entity) {
+            const { x, y, color } = entity;
+            const dir = entity.dir || { x: 1, y: 0 };
+            setPixel(buffer, x, y, color);
+            setPixel(buffer, x - dir.x, y - dir.y, color);
+            setPixel(buffer, x + dir.y, y - dir.x, entity.accent || C.yellow);
+            setPixel(buffer, x - dir.y, y + dir.x, entity.accent || C.yellow);
+        }
+
+        function drawPlane(buffer, entity) {
+            const { x, y, color } = entity;
+            setPixel(buffer, x, y - 1, entity.accent || C.cyan);
+            setPixel(buffer, x, y, color);
+            setPixel(buffer, x - 2, y + 1, color);
+            setPixel(buffer, x - 1, y + 1, color);
+            setPixel(buffer, x, y + 1, color);
+            setPixel(buffer, x + 1, y + 1, color);
+            setPixel(buffer, x + 2, y + 1, color);
+        }
+
+        function drawScout(buffer, entity) {
+            setPixel(buffer, entity.x, entity.y, entity.accent || C.yellow);
+            setPixel(buffer, entity.x - 1, entity.y + 1, entity.color);
+            setPixel(buffer, entity.x + 1, entity.y + 1, entity.color);
+        }
+
+        function drawTank(buffer, entity) {
+            const direction = entity.dir || { x: 0, y: -1 };
+            const side = { x: -direction.y, y: direction.x };
+            setPixel(buffer, entity.x, entity.y, entity.color);
+            setPixel(buffer, entity.x + direction.x, entity.y + direction.y, entity.accent || C.yellow);
+            setPixel(buffer, entity.x - direction.x, entity.y - direction.y, entity.color);
+            setPixel(buffer, entity.x + side.x, entity.y + side.y, C.slate);
+            setPixel(buffer, entity.x - side.x, entity.y - side.y, C.slate);
+        }
+
+        function drawBike(buffer, entity) {
+            const dir = entity.dir;
+            setPixel(buffer, entity.x, entity.y, C.empty);
+            setPixel(buffer, entity.x + dir.x, entity.y + dir.y, entity.color);
+            setPixel(buffer, entity.x - dir.x, entity.y - dir.y, entity.color);
+            setPixel(buffer, entity.x + dir.y, entity.y - dir.x, entity.color);
+            setPixel(buffer, entity.x - dir.y, entity.y + dir.x, entity.color);
+        }
+
+        function drawBuffer(buffer) {
+            if (gameCanvas.width !== SIZE || gameCanvas.height !== SIZE) {
+                gameCanvas.width = SIZE;
+                gameCanvas.height = SIZE;
+            }
+            ctx.imageSmoothingEnabled = false;
+            for (let y = 0; y < SIZE; y++) {
+                for (let x = 0; x < SIZE; x++) {
+                    ctx.fillStyle = buffer[y][x];
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+        }
+
+        const SUCCESS_PIXEL_FONT = {
+            A: ['010', '101', '111', '101', '101'],
+            C: ['111', '100', '100', '100', '111'],
+            E: ['111', '100', '110', '100', '111'],
+            I: ['111', '010', '010', '010', '111'],
+            L: ['100', '100', '100', '100', '111'],
+            M: ['101', '111', '111', '101', '101'],
+            N: ['101', '111', '111', '111', '101'],
+            O: ['111', '101', '101', '101', '111'],
+            R: ['110', '101', '110', '101', '101'],
+            S: ['111', '100', '111', '001', '111'],
+            '!': ['010', '010', '010', '000', '010']
+        };
+
+        function drawSuccessPixelText(buffer, text, y, color) {
+            const width = text.length * 4 - 1;
+            const startX = Math.floor((SIZE - width) / 2);
+            [...text].forEach((letter, letterIndex) => {
+                const glyph = SUCCESS_PIXEL_FONT[letter];
+                if (!glyph) return;
+                glyph.forEach((row, rowIndex) => {
+                    [...row].forEach((pixel, columnIndex) => {
+                        if (pixel === '1') setPixel(buffer, startX + letterIndex * 4 + columnIndex, y + rowIndex, color);
+                    });
+                });
+            });
+        }
+
+        function renderMissionSuccess(buffer) {
+            rect(buffer, 6, 11, 48, 38, C.black);
+            hline(buffer, 6, 53, 11, C.yellow);
+            hline(buffer, 6, 53, 48, C.yellow);
+            vline(buffer, 6, 11, 48, C.yellow);
+            vline(buffer, 53, 11, 48, C.yellow);
+            hline(buffer, 8, 51, 13, C.orange);
+
+            drawSuccessPixelText(buffer, 'MISSION', 16, C.cyan);
+            drawSuccessPixelText(buffer, 'CLEAR!', 23, C.yellow);
+
+            setPixel(buffer, 10, 16, C.pink);
+            setPixel(buffer, 13, 21, C.green);
+            setPixel(buffer, 10, 27, C.cyan);
+            setPixel(buffer, 49, 16, C.red);
+            setPixel(buffer, 46, 21, C.purple);
+            setPixel(buffer, 49, 27, C.green);
+            drawPlus(buffer, 12, 36, C.purple);
+            drawPlus(buffer, 47, 36, C.cyan);
+
+            hline(buffer, 26, 34, 31, C.yellow);
+            rect(buffer, 27, 32, 7, 5, C.gold);
+            setPixel(buffer, 27, 36, C.black);
+            setPixel(buffer, 33, 36, C.black);
+            hline(buffer, 24, 26, 33, C.gold);
+            vline(buffer, 24, 33, 35, C.gold);
+            hline(buffer, 24, 27, 35, C.gold);
+            hline(buffer, 34, 36, 33, C.gold);
+            vline(buffer, 36, 33, 35, C.gold);
+            hline(buffer, 33, 36, 35, C.gold);
+            vline(buffer, 30, 37, 40, C.gold);
+            rect(buffer, 27, 40, 7, 2, C.orange);
+            hline(buffer, 26, 34, 42, C.yellow);
+            setPixel(buffer, 30, 33, C.yellow);
+            setPixel(buffer, 29, 34, C.yellow);
+            setPixel(buffer, 30, 34, C.yellow);
+            setPixel(buffer, 31, 34, C.yellow);
+            setPixel(buffer, 30, 35, C.yellow);
+        }
+
+        function finish(result, message) {
+            if (!state || state.over) return;
+            playArcadeSound(result === 'win' ? 'success' : result === 'draw' ? 'draw' : 'fail');
+            state.running = false;
+            state.over = true;
+            state.result = result;
+            state.message = message;
+            stopLoop();
+        }
+
+        function win(message) {
+            finish('win', message || '클리어');
+        }
+
+        function lose(message) {
+            finish('lose', message || '실패');
+        }
+
+        function composeGameBuffer(st) {
+            const buffer = st.map.map(row => row.slice());
+            st.game.render(st, buffer);
+            if (st.over && st.result === 'win') renderMissionSuccess(buffer);
+            return buffer;
+        }
+
+        function render() {
+            if (mode === 'draw') {
+                renderDrawing();
+                return;
+            }
+            if (!state) return;
+            const buffer = composeGameBuffer(state);
+            drawBuffer(buffer);
+            statusText.textContent = state.message || (state.running ? '진행 중' : '대기');
+            scoreText.textContent = state.game.scoreText ? state.game.scoreText(state) : String(state.score || 0);
+            goalText.textContent = state.game.goalText ? state.game.goalText(state) : state.goal;
+        }
+
+        function setInfo(game) {
+            gameTitle.textContent = game.title;
+            gameDesc.textContent = game.description;
+            controlsText.textContent = game.controls;
+            legend.replaceChildren();
+            game.legend.forEach(([name, color]) => {
+                const row = document.createElement('div');
+                row.className = 'legend-item';
+                const swatch = document.createElement('span');
+                swatch.className = 'swatch';
+                swatch.style.backgroundColor = color;
+                const text = document.createElement('span');
+                text.textContent = name;
+                row.append(swatch, text);
+                legend.appendChild(row);
+            });
+        }
+
+        function resetGame() {
+            stopLoop();
+            mode = 'game';
+            isPainting = false;
+            gameCanvas.classList.remove('draw-mode');
+            const game = GAMES.find(item => item.id === gameSelect.value) || GAMES[0];
+            state = game.init();
+            state.game = game;
+            setInfo(game);
+            render();
+            gameCanvas.focus();
+        }
+
+        function startGame() {
+            if (mode === 'draw' || !state || state.over) resetGame();
+            ensureAudioContext();
+            playArcadeSound('start', GAMES.findIndex(game => game.id === state.game.id));
+            state.running = true;
+            state.message = '진행 중';
+            startLoop();
+            render();
+            gameCanvas.focus();
+        }
+
+        function pauseGame() {
+            if (mode === 'draw' || !state || state.over) return;
+            state.running = false;
+            state.message = '정지';
+            stopLoop();
+            render();
+        }
+
+        function startLoop() {
+            stopLoop();
+            timer = setInterval(() => {
+                if (!state || !state.running || state.over) return;
+                state.tick++;
+                state.game.update?.(state);
+                render();
+            }, TICK_MS);
+        }
+
+        function stopLoop() {
+            if (timer !== null) clearInterval(timer);
+            timer = null;
+        }
+
+        function buildDistanceField(st, target) {
+            const distances = Array.from({ length: SIZE }, () => Array(SIZE).fill(Infinity));
+            const queue = [{ x: target.x, y: target.y }];
+            distances[target.y][target.x] = 0;
+            for (let index = 0; index < queue.length; index++) {
+                const current = queue[index];
+                const nextDistance = distances[current.y][current.x] + 1;
+                for (const [dx, dy] of DIRS) {
+                    const nx = current.x + dx;
+                    const ny = current.y + dy;
+                    if (!isSolid(st, nx, ny) && distances[ny][nx] === Infinity) {
+                        distances[ny][nx] = nextDistance;
+                        queue.push({ x: nx, y: ny });
+                    }
+                }
+            }
+            return distances;
+        }
+
+        function chooseChaseDirection(st, enemy, target, occupied = new Set()) {
+            const field = buildDistanceField(st, target);
+            let options = DIRS
+                .map(([dx, dy]) => ({ dx, dy, x: enemy.x + dx, y: enemy.y + dy }))
+                .filter(option => !isSolid(st, option.x, option.y) && !occupied.has(key(option.x, option.y)));
+            if (options.length > 1 && enemy.dir) {
+                const forward = options.filter(option => !(option.dx === -enemy.dir.x && option.dy === -enemy.dir.y));
+                if (forward.length) options = forward;
+            }
+            options.sort((a, b) => field[a.y][a.x] - field[b.y][b.x]);
+            if (!options.length) return null;
+            const pick = Math.random() < 0.15 ? options[randInt(0, options.length - 1)] : options[0];
+            return { x: pick.dx, y: pick.dy };
+        }
+
+        const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+        // 1. 미니 팩맨
+        function buildPacmanMap() {
+            const map = makeMap(C.cream);
+            border(map, C.wall);
+            const segments = [[4, 11], [17, 25], [33, 41], [48, 55]];
+            [14, 29, 44].forEach(x => segments.forEach(([y1, y2]) => vline(map, x, y1, y2, C.wall)));
+            [14, 29, 44].forEach(y => segments.forEach(([x1, x2]) => hline(map, x1, x2, y, C.wall)));
+            rect(map, 26, 26, 7, 7, C.wall);
+            return map;
+        }
+
+        function collectPacmanFood(st) {
+            const position = key(st.player.x, st.player.y);
+            if (st.food.delete(position)) {
+                st.score++;
+                playArcadeSound('pac-food', st.score);
+            }
+            if (st.food.size === 0) win('먹이 40개를 모두 수집');
+        }
+
+        function pacmanCollision(st) {
+            if (st.ghosts.some(ghost => distance(ghost, st.player) <= 1)) lose('유령에게 잡힘');
+        }
+
+        function updatePacmanGhostEvent(st) {
+            const warningTicks = Math.round(2000 / TICK_MS);
+            const boostTicks = Math.round(5000 / TICK_MS);
+
+            if (!st.ghostEvent && st.tick >= st.nextGhostEventAt) {
+                st.ghostEvent = {
+                    ghostIndex: randInt(0, st.ghosts.length - 1),
+                    phase: 'warning',
+                    untilTick: st.tick + warningTicks
+                };
+                st.message = '주의 · 유령 한 마리가 2초 동안 점멸합니다';
+                playArcadeSound('pac-warning');
+                return;
+            }
+
+            if (st.ghostEvent?.phase === 'warning' && st.tick >= st.ghostEvent.untilTick) {
+                st.ghostEvent.phase = 'boost';
+                st.ghostEvent.untilTick = st.tick + boostTicks;
+                st.message = '과속 유령 출현 · 5초 동안 속도 2배';
+                playArcadeSound('pac-boost');
+                return;
+            }
+
+            if (st.ghostEvent?.phase === 'boost' && st.tick >= st.ghostEvent.untilTick) {
+                st.ghostEvent = null;
+                st.nextGhostEventAt = st.tick + randInt(
+                    Math.round(10000 / TICK_MS),
+                    Math.round(16000 / TICK_MS)
+                );
+                st.message = '진행 중';
+            }
+        }
+
+        function initPacman() {
+            const st = createBaseState(buildPacmanMap(), [C.wall], '먹이 40개를 모두 수집');
+            st.player = { x: 5, y: 54, dir: { x: 1, y: 0 }, color: C.yellow, accent: C.gold };
+            st.ghosts = [
+                { x: 54, y: 5, dir: { x: -1, y: 0 }, color: C.red, moveAccumulatorMs: 0 },
+                { x: 30, y: 23, dir: { x: 0, y: 1 }, color: C.pink, moveAccumulatorMs: 0 },
+                { x: 5, y: 5, dir: { x: 1, y: 0 }, color: C.cyan, moveAccumulatorMs: 0 }
+            ];
+            const foodCandidates = [];
+            for (let y = 3; y <= 56; y += 3) {
+                for (let x = 3; x <= 56; x += 3) {
+                    if (!isSolid(st, x, y) && distance({ x, y }, st.player) > 4 && !st.ghosts.some(g => g.x === x && g.y === y)) {
+                        foodCandidates.push(key(x, y));
+                    }
+                }
+            }
+            st.food = new Set(shuffle(foodCandidates).slice(0, 40));
+            st.targetFood = 40;
+            st.ghostEvent = null;
+            st.nextGhostEventAt = randInt(
+                Math.round(8000 / TICK_MS),
+                Math.round(14000 / TICK_MS)
+            );
+            return st;
+        }
+
+        function updatePacman(st) {
+            updatePacmanGhostEvent(st);
+            const occupied = new Set(st.ghosts.map(ghost => key(ghost.x, ghost.y)));
+            for (let index = 0; index < st.ghosts.length; index++) {
+                const ghost = st.ghosts[index];
+                const boosted = st.ghostEvent?.phase === 'boost' && st.ghostEvent.ghostIndex === index;
+                const moveIntervalMs = boosted ? 120 : 240;
+                ghost.moveAccumulatorMs += TICK_MS;
+                let steps = 0;
+                while (ghost.moveAccumulatorMs >= moveIntervalMs && steps < 2 && !st.over) {
+                    ghost.moveAccumulatorMs -= moveIntervalMs;
+                    occupied.delete(key(ghost.x, ghost.y));
+                    const direction = chooseChaseDirection(st, ghost, st.player, occupied);
+                    if (direction && movePoint(st, ghost, direction.x, direction.y)) {
+                        ghost.moveCount = (ghost.moveCount || 0) + 1;
+                    }
+                    occupied.add(key(ghost.x, ghost.y));
+                    pacmanCollision(st);
+                    steps++;
+                }
+                if (st.over) break;
+            }
+        }
+
+        function movePacman(st, dx, dy) {
+            if (movePoint(st, st.player, dx, dy)) {
+                collectPacmanFood(st);
+                pacmanCollision(st);
+            }
+        }
+
+        function renderPacman(st, buffer) {
+            st.food.forEach(position => {
+                const [x, y] = position.split(',').map(Number);
+                setPixel(buffer, x, y, C.gold);
+            });
+            st.ghosts.forEach((ghost, index) => {
+                const event = st.ghostEvent?.ghostIndex === index ? st.ghostEvent : null;
+                const color = event?.phase === 'warning' && st.tick % 4 < 2 ? C.empty : ghost.color;
+                drawPlus(buffer, ghost.x, ghost.y, color);
+                if (event?.phase === 'boost') {
+                    setPixel(buffer, ghost.x - ghost.dir.x * 2, ghost.y - ghost.dir.y * 2, ghost.color);
+                }
+            });
+            drawArrow(buffer, st.player);
+        }
+
+        // 2. 스네이크
+        function placeSnakeApple(st) {
+            const blocked = new Set(st.snake.map(part => key(part.x, part.y)));
+            const candidates = [];
+            for (let y = 2; y < SIZE - 2; y++) {
+                for (let x = 2; x < SIZE - 2; x++) {
+                    if (!isSolid(st, x, y) && !blocked.has(key(x, y))) candidates.push({ x, y });
+                }
+            }
+            st.apple = candidates[randInt(0, candidates.length - 1)];
+        }
+
+        function initSnake() {
+            const map = makeMap(C.softGreen);
+            border(map, C.darkGreen);
+            const st = createBaseState(map, [C.darkGreen], '사과 30개 먹기 · 사과마다 속도 5% 증가');
+            st.snake = [{ x: 18, y: 30 }, { x: 17, y: 30 }, { x: 16, y: 30 }, { x: 15, y: 30 }];
+            st.dir = { x: 1, y: 0 };
+            st.nextDir = { x: 1, y: 0 };
+            st.baseMoveIntervalMs = 180;
+            st.moveAccumulatorMs = 0;
+            st.speedMultiplier = 1;
+            placeSnakeApple(st);
+            return st;
+        }
+
+        function stepSnake(st) {
+            st.dir = st.nextDir;
+            const head = st.snake[0];
+            const next = { x: head.x + st.dir.x, y: head.y + st.dir.y };
+            const eating = samePos(next, st.apple);
+            const bodyToCheck = eating ? st.snake : st.snake.slice(0, -1);
+            if (isSolid(st, next.x, next.y) || bodyToCheck.some(part => samePos(part, next))) {
+                lose('벽 또는 몸에 충돌');
+                return;
+            }
+            st.snake.unshift(next);
+            if (eating) {
+                st.score++;
+                st.speedMultiplier = Math.pow(1.05, st.score);
+                st.message = `사과 ${st.score}/30 · 속도 ${Math.round(st.speedMultiplier * 100)}%`;
+                playArcadeSound('snake-apple', st.score);
+                if (st.score >= 30) {
+                    win('스네이크 클리어');
+                    return;
+                }
+                placeSnakeApple(st);
+            } else {
+                st.snake.pop();
+            }
+        }
+
+        function updateSnake(st) {
+            st.moveAccumulatorMs += TICK_MS;
+            let steps = 0;
+            let moveIntervalMs = st.baseMoveIntervalMs / st.speedMultiplier;
+            while (st.moveAccumulatorMs >= moveIntervalMs && steps < 4 && !st.over) {
+                st.moveAccumulatorMs -= moveIntervalMs;
+                stepSnake(st);
+                moveIntervalMs = st.baseMoveIntervalMs / st.speedMultiplier;
+                steps++;
+            }
+        }
+
+        function moveSnake(st, dx, dy) {
+            if (st.dir.x + dx === 0 && st.dir.y + dy === 0) return;
+            if (st.nextDir.x === dx && st.nextDir.y === dy) return;
+            st.nextDir = { x: dx, y: dy };
+            playArcadeSound('snake-turn');
+        }
+
+        function renderSnake(st, buffer) {
+            st.snake.slice(1).forEach(part => setPixel(buffer, part.x, part.y, C.green));
+            const head = st.snake[0];
+            setPixel(buffer, head.x, head.y, C.lime);
+            setPixel(buffer, st.apple.x, st.apple.y, C.red);
+        }
+
+        // 3. 픽셀 비행기 슈팅
+        function initAirplane() {
+            const map = makeMap(C.space);
+            for (let y = 3; y < 58; y += 5) {
+                for (let x = 4 + (y % 7); x < 58; x += 11) dot(map, x, y, y % 2 ? C.gray : C.lineDark);
+            }
+            const st = createBaseState(map, [], '적 50기 격추 · 화면 내 최대 8기 · 기체 3대');
+            st.player = { x: 30, y: 54, color: C.blue, accent: C.cyan };
+            st.enemies = [];
+            st.bullets = [];
+            st.enemyBullets = [];
+            st.lives = 3;
+            st.lastShot = -10;
+            st.invulnerableUntil = 0;
+            return st;
+        }
+
+        function airplaneHit(a, b, radiusX = 1, radiusY = 1) {
+            return Math.abs(a.x - b.x) <= radiusX && Math.abs(a.y - b.y) <= radiusY;
+        }
+
+        function damageAirplane(st) {
+            if (st.tick < st.invulnerableUntil || st.over) return;
+            st.lives--;
+            playArcadeSound('plane-hit');
+            if (st.lives <= 0) {
+                lose('기체를 모두 잃음');
+                return;
+            }
+            st.player.x = 30;
+            st.player.y = 54;
+            st.invulnerableUntil = st.tick + 18;
+            st.message = `피격 · 남은 기체 ${st.lives}`;
+        }
+
+        function updateAirplane(st) {
+            st.bullets.forEach(bullet => bullet.y -= 2);
+            st.enemyBullets.forEach(bullet => bullet.y += 1);
+
+            if (st.tick % 12 === 0 && st.enemies.length < 8) {
+                const kind = Math.random() < 0.35 ? 'scout' : 'fighter';
+                st.enemies.push({
+                    x: randInt(4, 55),
+                    y: kind === 'scout' ? 2 : 3,
+                    dx: Math.random() < 0.5 ? -1 : 1,
+                    kind,
+                    color: kind === 'scout' ? C.pink : [C.red, C.purple, C.green][randInt(0, 2)],
+                    accent: kind === 'scout' ? C.yellow : C.orange,
+                    dead: false
+                });
+            }
+
+            st.enemies.forEach(enemy => {
+                const moveEveryTicks = enemy.kind === 'scout' ? 2 : 3;
+                if (st.tick % moveEveryTicks === 0) {
+                    enemy.y++;
+                    if (st.tick % 6 === 0) {
+                        const nx = enemy.x + enemy.dx;
+                        if (nx < 3 || nx > 56) enemy.dx *= -1;
+                        else enemy.x = nx;
+                    }
+                }
+            });
+
+            if (st.tick % 20 === 0 && st.enemies.length) {
+                const shooter = st.enemies[randInt(0, st.enemies.length - 1)];
+                st.enemyBullets.push({ x: shooter.x, y: shooter.y + 2, color: C.orange });
+            }
+
+            for (const bullet of st.bullets) {
+                if (bullet.dead) continue;
+                const enemy = st.enemies.find(item => {
+                    const radiusX = item.kind === 'scout' ? 1 : 2;
+                    return !item.dead && airplaneHit(bullet, item, radiusX, 1);
+                });
+                if (enemy) {
+                    enemy.dead = true;
+                    bullet.dead = true;
+                    st.score++;
+                    playArcadeSound('plane-kill');
+                }
+            }
+
+            for (const bullet of st.enemyBullets) {
+                if (!bullet.dead && airplaneHit(bullet, st.player, 2, 1)) {
+                    bullet.dead = true;
+                    damageAirplane(st);
+                }
+            }
+
+            st.enemies.forEach(enemy => {
+                if (enemy.dead) return;
+                if (enemy.y >= 58) {
+                    enemy.dead = true;
+                    return;
+                }
+                if (airplaneHit(enemy, st.player, 3, 2)) {
+                    enemy.dead = true;
+                    damageAirplane(st);
+                }
+            });
+
+            st.bullets = st.bullets.filter(bullet => !bullet.dead && bullet.y >= 0);
+            st.enemyBullets = st.enemyBullets.filter(bullet => !bullet.dead && bullet.y < SIZE);
+            st.enemies = st.enemies.filter(enemy => !enemy.dead && enemy.y < SIZE);
+
+            if (st.score >= 50) win('적 50기 격추 · 제공권 확보');
+        }
+
+        function moveAirplane(st, dx, dy) {
+            st.player.x = Math.max(3, Math.min(56, st.player.x + dx));
+            st.player.y = Math.max(40, Math.min(56, st.player.y + dy));
+        }
+
+        function actionAirplane(st) {
+            if (st.tick - st.lastShot < 2) return;
+            st.lastShot = st.tick;
+            st.bullets.push({ x: st.player.x, y: st.player.y - 2, color: C.yellow });
+            playArcadeSound('plane-shot');
+        }
+
+        function renderAirplane(st, buffer) {
+            st.bullets.forEach(bullet => setPixel(buffer, bullet.x, bullet.y, C.yellow));
+            st.enemyBullets.forEach(bullet => setPixel(buffer, bullet.x, bullet.y, C.orange));
+            st.enemies.forEach(enemy => {
+                if (enemy.kind === 'scout') drawScout(buffer, enemy);
+                else drawPlane(buffer, enemy);
+            });
+            if (st.tick >= st.invulnerableUntil || st.tick % 2 === 0) drawPlane(buffer, st.player);
+        }
+
+        // 4. 고전 탱크 기지 방어전
+        const TANK_BG = C.space;
+        const TANK_BRICK = '#b45309';
+        const TANK_STEEL = '#64748b';
+        const TANK_BASE = C.yellow;
+
+        function buildTankMap() {
+            const map = makeMap(TANK_BG);
+            border(map, TANK_STEEL);
+
+            rect(map, 8, 9, 2, 12, TANK_BRICK);
+            rect(map, 20, 7, 2, 10, TANK_BRICK);
+            rect(map, 38, 7, 2, 10, TANK_BRICK);
+            rect(map, 50, 9, 2, 12, TANK_BRICK);
+            rect(map, 15, 24, 10, 2, TANK_BRICK);
+            rect(map, 35, 24, 10, 2, TANK_BRICK);
+            rect(map, 7, 34, 10, 2, TANK_BRICK);
+            rect(map, 43, 34, 10, 2, TANK_BRICK);
+            rect(map, 22, 42, 6, 2, TANK_BRICK);
+            rect(map, 33, 42, 6, 2, TANK_BRICK);
+
+            rect(map, 28, 15, 4, 2, TANK_STEEL);
+            rect(map, 28, 32, 4, 2, TANK_STEEL);
+            rect(map, 16, 48, 4, 2, TANK_STEEL);
+            rect(map, 40, 48, 4, 2, TANK_STEEL);
+
+            hline(map, 26, 34, 52, TANK_BRICK);
+            vline(map, 26, 52, 58, TANK_BRICK);
+            vline(map, 34, 52, 58, TANK_BRICK);
+            return map;
+        }
+
+        function tankCanOccupy(st, tank, x, y) {
+            for (let py = y - 1; py <= y + 1; py++) {
+                for (let px = x - 1; px <= x + 1; px++) {
+                    if (isSolid(st, px, py)) return false;
+                    if (st.base.alive && Math.abs(px - st.base.x) <= 1 && Math.abs(py - st.base.y) <= 1) return false;
+                }
+            }
+
+            const otherTanks = [st.player, ...st.enemies].filter(other => other && !other.dead && other !== tank);
+            return otherTanks.every(other => Math.abs(other.x - x) > 2 || Math.abs(other.y - y) > 2);
+        }
+
+        function spawnTankEnemy(st) {
+            if (st.spawnedEnemies >= st.targetEnemies || st.enemies.length >= 4) return false;
+            const spawnPoints = [{ x: 6, y: 4 }, { x: 30, y: 4 }, { x: 53, y: 4 }];
+            for (let offset = 0; offset < spawnPoints.length; offset++) {
+                const index = (st.spawnCursor + offset) % spawnPoints.length;
+                const point = spawnPoints[index];
+                const enemy = {
+                    id: `enemy-${st.spawnedEnemies + 1}`,
+                    x: point.x,
+                    y: point.y,
+                    dir: { x: 0, y: 1 },
+                    color: st.spawnedEnemies % 3 === 2 ? C.purple : C.cyan,
+                    accent: C.red,
+                    dead: false
+                };
+                if (!tankCanOccupy(st, enemy, point.x, point.y)) continue;
+                st.enemies.push(enemy);
+                st.spawnedEnemies++;
+                st.spawnCursor = (index + 1) % spawnPoints.length;
+                return true;
+            }
+            return false;
+        }
+
+        function initTankGame() {
+            const st = createBaseState(buildTankMap(), [TANK_BRICK, TANK_STEEL], '기지를 지키며 적 탱크 15대 격파');
+            st.player = {
+                id: 'player',
+                x: 30,
+                y: 48,
+                dir: { x: 0, y: -1 },
+                color: C.green,
+                accent: C.yellow
+            };
+            st.base = { x: 30, y: 56, alive: true };
+            st.enemies = [];
+            st.bullets = [];
+            st.lives = 3;
+            st.targetEnemies = 15;
+            st.spawnedEnemies = 0;
+            st.spawnCursor = 0;
+            st.lastPlayerShot = -10;
+            st.invulnerableUntil = 0;
+            spawnTankEnemy(st);
+            spawnTankEnemy(st);
+            return st;
+        }
+
+        function fireTankBullet(st, tank, owner) {
+            if (st.bullets.some(bullet => !bullet.dead && bullet.ownerId === tank.id)) return false;
+            const direction = tank.dir || { x: 0, y: -1 };
+            st.bullets.push({
+                x: tank.x + direction.x,
+                y: tank.y + direction.y,
+                dx: direction.x,
+                dy: direction.y,
+                owner,
+                ownerId: tank.id,
+                color: owner === 'player' ? C.yellow : C.red,
+                dead: false
+            });
+            return true;
+        }
+
+        function damageTankPlayer(st) {
+            if (st.tick < st.invulnerableUntil || st.over) return;
+            st.lives--;
+            playArcadeSound('tank-hit');
+            if (st.lives <= 0) {
+                lose('기체를 모두 잃음 · 기지 방어 실패');
+                return;
+            }
+            st.player.x = 30;
+            st.player.y = 48;
+            st.player.dir = { x: 0, y: -1 };
+            st.invulnerableUntil = st.tick + 28;
+            st.bullets = st.bullets.filter(bullet => bullet.owner === 'player' || distance(bullet, st.player) > 8);
+            st.message = `피격 · 남은 기체 ${st.lives}`;
+        }
+
+        function tankBulletHitsBase(st, bullet) {
+            return st.base.alive && Math.abs(bullet.x - st.base.x) <= 1 && Math.abs(bullet.y - st.base.y) <= 1;
+        }
+
+        function updateTankBullets(st) {
+            for (const bullet of st.bullets) {
+                bullet.prevX = bullet.x;
+                bullet.prevY = bullet.y;
+                bullet.x += bullet.dx;
+                bullet.y += bullet.dy;
+
+                if (!inBounds(bullet.x, bullet.y)) {
+                    bullet.dead = true;
+                    continue;
+                }
+
+                const tile = st.map[bullet.y][bullet.x];
+                if (tile === TANK_BRICK) {
+                    st.map[bullet.y][bullet.x] = TANK_BG;
+                    bullet.dead = true;
+                    if (bullet.owner === 'player') playArcadeSound('tank-brick');
+                    continue;
+                }
+                if (tile === TANK_STEEL) {
+                    bullet.dead = true;
+                    if (bullet.owner === 'player') playArcadeSound('tank-steel');
+                    continue;
+                }
+                if (tankBulletHitsBase(st, bullet)) {
+                    st.base.alive = false;
+                    bullet.dead = true;
+                    playArcadeSound('base-hit');
+                    lose('기지가 파괴됨');
+                    continue;
+                }
+
+                if (bullet.owner === 'player') {
+                    const enemy = st.enemies.find(tank => !tank.dead && Math.abs(tank.x - bullet.x) <= 1 && Math.abs(tank.y - bullet.y) <= 1);
+                    if (enemy) {
+                        enemy.dead = true;
+                        bullet.dead = true;
+                        st.score++;
+                        playArcadeSound('tank-kill');
+                        st.message = `적 탱크 격파 ${st.score}/${st.targetEnemies}`;
+                        if (st.score >= st.targetEnemies) win('적 탱크 전멸 · 기지 방어 성공');
+                    }
+                } else if (
+                    st.tick >= st.invulnerableUntil &&
+                    Math.abs(st.player.x - bullet.x) <= 1 &&
+                    Math.abs(st.player.y - bullet.y) <= 1
+                ) {
+                    bullet.dead = true;
+                    damageTankPlayer(st);
+                }
+            }
+
+            for (let first = 0; first < st.bullets.length; first++) {
+                const a = st.bullets[first];
+                if (a.dead) continue;
+                for (let second = first + 1; second < st.bullets.length; second++) {
+                    const b = st.bullets[second];
+                    if (b.dead || a.owner === b.owner) continue;
+                    const sameCell = a.x === b.x && a.y === b.y;
+                    const crossed = a.x === b.prevX && a.y === b.prevY && b.x === a.prevX && b.y === a.prevY;
+                    if (sameCell || crossed) {
+                        a.dead = true;
+                        b.dead = true;
+                    }
+                }
+            }
+
+            st.bullets = st.bullets.filter(bullet => !bullet.dead);
+            st.enemies = st.enemies.filter(enemy => !enemy.dead);
+        }
+
+        function updateTankEnemies(st) {
+            if (st.tick % 12 === 0) spawnTankEnemy(st);
+            if (st.tick % 3 !== 0) return;
+
+            for (const enemy of st.enemies) {
+                const forwardX = enemy.x + enemy.dir.x;
+                const forwardY = enemy.y + enemy.dir.y;
+                const mustTurn = !tankCanOccupy(st, enemy, forwardX, forwardY);
+                if (mustTurn || Math.random() < 0.28) {
+                    const target = Math.random() < 0.65 ? st.base : st.player;
+                    const options = DIRS
+                        .map(([x, y]) => ({ x, y }))
+                        .filter(direction => tankCanOccupy(st, enemy, enemy.x + direction.x, enemy.y + direction.y));
+                    options.sort((a, b) => {
+                        const aDistance = distance({ x: enemy.x + a.x, y: enemy.y + a.y }, target);
+                        const bDistance = distance({ x: enemy.x + b.x, y: enemy.y + b.y }, target);
+                        return aDistance - bDistance + (Math.random() - 0.5) * 4;
+                    });
+                    if (options.length) enemy.dir = options[0];
+                }
+
+                const nx = enemy.x + enemy.dir.x;
+                const ny = enemy.y + enemy.dir.y;
+                if (tankCanOccupy(st, enemy, nx, ny)) {
+                    enemy.x = nx;
+                    enemy.y = ny;
+                }
+                if (Math.random() < 0.24) fireTankBullet(st, enemy, 'enemy');
+            }
+        }
+
+        function updateTankGame(st) {
+            updateTankBullets(st);
+            if (st.over) return;
+            updateTankEnemies(st);
+        }
+
+        function moveTankGame(st, dx, dy) {
+            st.player.dir = { x: dx, y: dy };
+            const nx = st.player.x + dx;
+            const ny = st.player.y + dy;
+            if (tankCanOccupy(st, st.player, nx, ny)) {
+                st.player.x = nx;
+                st.player.y = ny;
+            }
+        }
+
+        function actionTankGame(st) {
+            if (st.tick - st.lastPlayerShot < 3) return;
+            if (fireTankBullet(st, st.player, 'player')) {
+                st.lastPlayerShot = st.tick;
+                playArcadeSound('tank-shot');
+            }
+        }
+
+        function renderTankGame(st, buffer) {
+            drawPlus(buffer, st.base.x, st.base.y, st.base.alive ? TANK_BASE : C.red);
+            st.bullets.forEach(bullet => setPixel(buffer, bullet.x, bullet.y, bullet.color));
+            st.enemies.forEach(enemy => drawTank(buffer, enemy));
+            if (st.tick >= st.invulnerableUntil || st.tick % 2 === 0) drawTank(buffer, st.player);
+        }
+
+        // 5. 네온 사이클 1:1
+        function initNeonCycle() {
+            const map = makeMap(C.space);
+            border(map, '#164e63');
+            for (let x = 10; x < 51; x += 10) {
+                setPixel(map, x, 10, C.lineDark);
+                setPixel(map, x, 49, C.lineDark);
+            }
+            for (let y = 10; y < 51; y += 10) {
+                setPixel(map, 10, y, C.lineDark);
+                setPixel(map, 49, y, C.lineDark);
+            }
+            const st = createBaseState(map, ['#164e63'], 'PC보다 오래 생존하기 · 네온 벽 44칸 유지');
+            st.player = { x: 12, y: 30, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 }, color: C.cyan };
+            st.cpu = { x: 47, y: 30, dir: { x: -1, y: 0 }, color: C.pink };
+            st.playerTrail = [];
+            st.cpuTrail = [];
+            st.baseTrailLimit = 44;
+            st.trailLimit = st.baseTrailLimit;
+            st.baseMoveIntervalMs = 180;
+            st.moveAccumulatorMs = 0;
+            st.elapsedMs = 0;
+            st.nextUpgradeMs = 20000;
+            st.speedMultiplier = 1;
+            st.trailMultiplier = 1;
+            st.speedItem = null;
+            st.nextSpeedItemAtMs = randInt(4000, 8000);
+            st.playerBoostUntilMs = 0;
+            st.playerBoostStepCounter = 0;
+            return st;
+        }
+
+        function cycleOccupied(st, projectedPlayerTrail = st.playerTrail, projectedCpuTrail = st.cpuTrail) {
+            return new Set([...projectedPlayerTrail, ...projectedCpuTrail].map(position => key(position.x, position.y)));
+        }
+
+        function cycleBlocked(st, position, occupied) {
+            return isSolid(st, position.x, position.y) || occupied.has(key(position.x, position.y));
+        }
+
+        function cycleSpaceScore(st, start, occupied) {
+            if (cycleBlocked(st, start, occupied)) return -10000;
+            const seen = new Set([key(start.x, start.y)]);
+            const queue = [start];
+            const limit = 260;
+            for (let index = 0; index < queue.length && queue.length < limit; index++) {
+                const current = queue[index];
+                for (const [dx, dy] of DIRS) {
+                    const next = { x: current.x + dx, y: current.y + dy };
+                    const nextKey = key(next.x, next.y);
+                    if (!seen.has(nextKey) && !cycleBlocked(st, next, occupied)) {
+                        seen.add(nextKey);
+                        queue.push(next);
+                    }
+                }
+            }
+            return queue.length;
+        }
+
+        function chooseCpuCycleDirection(st, occupied, predictedPlayer) {
+            const options = DIRS
+                .map(([x, y]) => ({ x, y }))
+                .filter(dir => !(dir.x === -st.cpu.dir.x && dir.y === -st.cpu.dir.y))
+                .map(dir => ({ dir, next: { x: st.cpu.x + dir.x, y: st.cpu.y + dir.y } }))
+                .filter(option => !cycleBlocked(st, option.next, occupied));
+
+            if (!options.length) return st.cpu.dir;
+            options.forEach(option => {
+                const room = cycleSpaceScore(st, option.next, occupied);
+                const pressure = 16 - Math.min(16, distance(option.next, predictedPlayer));
+                const straight = option.dir.x === st.cpu.dir.x && option.dir.y === st.cpu.dir.y ? 5 : 0;
+                option.score = room + pressure * 0.7 + straight + Math.random() * 4;
+            });
+            options.sort((a, b) => b.score - a.score);
+            return options[0].dir;
+        }
+
+        function spawnCyberSpeedItem(st) {
+            const occupied = cycleOccupied(st);
+            occupied.add(key(st.player.x, st.player.y));
+            occupied.add(key(st.cpu.x, st.cpu.y));
+            const candidates = [];
+            for (let y = 2; y < SIZE - 2; y++) {
+                for (let x = 2; x < SIZE - 2; x++) {
+                    const position = { x, y };
+                    if (
+                        !cycleBlocked(st, position, occupied) &&
+                        distance(position, st.player) > 5 &&
+                        distance(position, st.cpu) > 5
+                    ) {
+                        candidates.push(position);
+                    }
+                }
+            }
+            if (!candidates.length) return false;
+            st.speedItem = candidates[randInt(0, candidates.length - 1)];
+            st.speedItem.expiresAtMs = st.elapsedMs + 10000;
+            st.message = '스피드업 아이템 출현';
+            playArcadeSound('item-spawn');
+            return true;
+        }
+
+        function updateCyberSpeedItem(st) {
+            if (st.playerBoostUntilMs && st.elapsedMs >= st.playerBoostUntilMs) {
+                st.playerBoostUntilMs = 0;
+                st.playerBoostStepCounter = 0;
+                st.message = '스피드업 종료';
+            }
+
+            if (st.speedItem && st.elapsedMs >= st.speedItem.expiresAtMs) {
+                st.speedItem = null;
+                st.nextSpeedItemAtMs = st.elapsedMs + randInt(8000, 14000);
+            }
+
+            if (!st.speedItem && !st.playerBoostUntilMs && st.elapsedMs >= st.nextSpeedItemAtMs) {
+                if (!spawnCyberSpeedItem(st)) st.nextSpeedItemAtMs = st.elapsedMs + 1000;
+            }
+        }
+
+        function consumeCyberSpeedItem(st) {
+            if (!st.speedItem || !samePos(st.player, st.speedItem)) return;
+            st.speedItem = null;
+            st.playerBoostUntilMs = st.elapsedMs + 5000;
+            st.playerBoostStepCounter = 0;
+            st.nextSpeedItemAtMs = st.playerBoostUntilMs + randInt(8000, 14000);
+            st.message = '스피드업 획득 · 5초 동안 플레이어 속도 150%';
+            playArcadeSound('boost');
+        }
+
+        function stepNeonCycle(st) {
+            const playerDir = st.player.nextDir;
+            const predictedPlayer = { x: st.player.x + playerDir.x, y: st.player.y + playerDir.y };
+            const projectedPlayerTrail = [...st.playerTrail, { x: st.player.x, y: st.player.y }].slice(-st.trailLimit);
+            const projectedCpuTrail = [...st.cpuTrail, { x: st.cpu.x, y: st.cpu.y }].slice(-st.trailLimit);
+            const occupied = cycleOccupied(st, projectedPlayerTrail, projectedCpuTrail);
+            const cpuDir = chooseCpuCycleDirection(st, occupied, predictedPlayer);
+            const nextPlayer = predictedPlayer;
+            const nextCpu = { x: st.cpu.x + cpuDir.x, y: st.cpu.y + cpuDir.y };
+
+            let playerCrash = cycleBlocked(st, nextPlayer, occupied);
+            let cpuCrash = cycleBlocked(st, nextCpu, occupied);
+            const headOn = samePos(nextPlayer, nextCpu);
+            const crossed = samePos(nextPlayer, st.cpu) && samePos(nextCpu, st.player);
+            if (headOn || crossed) {
+                playerCrash = true;
+                cpuCrash = true;
+            }
+
+            st.playerTrail = projectedPlayerTrail;
+            st.cpuTrail = projectedCpuTrail;
+
+            if (!playerCrash) {
+                st.player.x = nextPlayer.x;
+                st.player.y = nextPlayer.y;
+                st.player.dir = playerDir;
+            }
+            if (!cpuCrash) {
+                st.cpu.x = nextCpu.x;
+                st.cpu.y = nextCpu.y;
+                st.cpu.dir = cpuDir;
+            }
+
+            if (playerCrash || cpuCrash) playArcadeSound('crash');
+            if (playerCrash && cpuCrash) {
+                finish('draw', '동시 충돌 · 무승부');
+            } else if (playerCrash) {
+                lose('네온 벽 충돌 · PC 승리');
+            } else if (cpuCrash) {
+                win('PC 충돌 · 플레이어 승리');
+            } else {
+                consumeCyberSpeedItem(st);
+            }
+        }
+
+        function stepBoostedPlayer(st) {
+            const projectedPlayerTrail = [...st.playerTrail, { x: st.player.x, y: st.player.y }].slice(-st.trailLimit);
+            const occupied = cycleOccupied(st, projectedPlayerTrail, st.cpuTrail);
+            const direction = st.player.nextDir;
+            const nextPlayer = { x: st.player.x + direction.x, y: st.player.y + direction.y };
+            const playerCrash = cycleBlocked(st, nextPlayer, occupied) || samePos(nextPlayer, st.cpu);
+
+            st.playerTrail = projectedPlayerTrail;
+            if (playerCrash) {
+                playArcadeSound('crash');
+                lose('스피드업 중 충돌 · PC 승리');
+                return;
+            }
+
+            st.player.x = nextPlayer.x;
+            st.player.y = nextPlayer.y;
+            st.player.dir = direction;
+            consumeCyberSpeedItem(st);
+        }
+
+        function updateNeonCycle(st) {
+            st.elapsedMs += TICK_MS;
+            updateCyberSpeedItem(st);
+            while (st.elapsedMs >= st.nextUpgradeMs) {
+                st.speedMultiplier *= 1.05;
+                st.trailMultiplier *= 1.05;
+                st.trailLimit = Math.round(st.baseTrailLimit * st.trailMultiplier);
+                st.nextUpgradeMs += 20000;
+                st.message = `20초 강화 · 속도 ${Math.round(st.speedMultiplier * 100)}% · 네온 벽 ${st.trailLimit}칸`;
+                playArcadeSound('upgrade');
+            }
+
+            st.moveAccumulatorMs += TICK_MS;
+            let steps = 0;
+            const moveIntervalMs = st.baseMoveIntervalMs / st.speedMultiplier;
+            while (st.moveAccumulatorMs >= moveIntervalMs && steps < 4 && !st.over) {
+                st.moveAccumulatorMs -= moveIntervalMs;
+                stepNeonCycle(st);
+                if (st.playerBoostUntilMs > st.elapsedMs && !st.over) {
+                    st.playerBoostStepCounter++;
+                    if (st.playerBoostStepCounter % 2 === 0) stepBoostedPlayer(st);
+                }
+                steps++;
+            }
+        }
+
+        function moveNeonCycle(st, dx, dy) {
+            if (st.player.dir.x + dx === 0 && st.player.dir.y + dy === 0) return;
+            if (st.player.nextDir.x === dx && st.player.nextDir.y === dy) return;
+            st.player.nextDir = { x: dx, y: dy };
+            playArcadeSound('cycle-turn');
+        }
+
+        function renderNeonCycle(st, buffer) {
+            st.playerTrail.forEach(position => setPixel(buffer, position.x, position.y, '#0891b2'));
+            st.cpuTrail.forEach(position => setPixel(buffer, position.x, position.y, '#be185d'));
+            if (st.speedItem) drawPlus(buffer, st.speedItem.x, st.speedItem.y, C.lime);
+            drawBike(buffer, st.player);
+            drawBike(buffer, st.cpu);
+        }
+
+        // 6. 벽돌깨기
+        const BREAKOUT_STEEL = '#64748b';
+        const BREAKOUT_SPECIAL = '#a855f7';
+        const BREAKOUT_ITEM_COLORS = {
+            missile: C.cyan,
+            fireball: C.orange,
+            multiball: C.pink
+        };
+
+        function makeBreakoutBricks() {
+            const bricks = [];
+            const steelCells = new Set(['0,1', '0,6', '2,3', '3,4', '5,0', '5,7']);
+            const tripleCells = new Set(['0,3', '0,4', '1,2', '1,5', '4,1', '4,6']);
+            const doubleCells = new Set(['1,0', '1,7', '2,1', '2,6', '3,2', '3,5', '4,3', '4,4']);
+            const drops = ['missile', 'fireball', 'multiball'];
+            let dropIndex = 0;
+
+            for (let row = 0; row < 6; row++) {
+                for (let column = 0; column < 8; column++) {
+                    const cell = `${row},${column}`;
+                    const steel = steelCells.has(cell);
+                    const special = !steel && (row * 8 + column) % 11 === 7;
+                    const hp = steel ? Infinity : tripleCells.has(cell) ? 3 : doubleCells.has(cell) ? 2 : 1;
+                    bricks.push({
+                        x: 6 + column * 6,
+                        y: 7 + row * 3,
+                        width: 5,
+                        height: 2,
+                        hp,
+                        maxHp: hp,
+                        steel,
+                        special,
+                        drop: special ? drops[dropIndex++ % drops.length] : null,
+                        destroyed: false
+                    });
+                }
+            }
+            return bricks;
+        }
+
+        function makeAttachedBreakoutBall(st) {
+            return {
+                x: st.paddle.x + (st.paddle.width - 1) / 2,
+                y: st.paddle.y - 1,
+                vx: 0,
+                vy: 0,
+                launched: false,
+                dead: false
+            };
+        }
+
+        function initBreakout() {
+            const map = makeMap(C.space);
+            border(map, '#1d4ed8');
+            for (let y = 30; y < 54; y += 6) {
+                for (let x = 5; x < 56; x += 10) setPixel(map, x, y, C.lineDark);
+            }
+            const bricks = makeBreakoutBricks();
+            const st = createBaseState(map, ['#1d4ed8'], '파괴 가능한 벽돌을 모두 제거하기');
+            st.paddle = { x: 25, y: 56, width: 10, baseWidth: 10, height: 2 };
+            st.balls = [];
+            st.bricks = bricks;
+            st.items = [];
+            st.lives = 3;
+            st.targetBricks = bricks.filter(brick => !brick.steel).length;
+            st.destroyedBricks = 0;
+            st.combo = 0;
+            st.speedMultiplier = 1;
+            st.nextSpeedMilestone = 10;
+            st.lastTenSpeedBoostApplied = false;
+            st.lastFiveSpeedBoostApplied = false;
+            st.elapsedMs = 0;
+            st.missiles = [];
+            st.missileShotsRemaining = 0;
+            st.missileUntilMs = 0;
+            st.nextMissileAtMs = 0;
+            st.missileSide = -1;
+            st.missilesFired = 0;
+            st.fireballCharges = 0;
+            st.nextLaunchDirection = 1;
+            st.balls.push(makeAttachedBreakoutBall(st));
+            st.message = '시작 후 Space로 공을 발사하세요';
+            return st;
+        }
+
+        function moveBreakout(st, dx) {
+            if (!dx) return;
+            st.paddle.x = Math.max(1, Math.min(SIZE - 1 - st.paddle.width, st.paddle.x + dx * 3));
+            st.balls.forEach(ball => {
+                if (!ball.launched) {
+                    ball.x = st.paddle.x + (st.paddle.width - 1) / 2;
+                    ball.y = st.paddle.y - 1;
+                }
+            });
+        }
+
+        function actionBreakout(st) {
+            const waitingBalls = st.balls.filter(ball => !ball.launched && !ball.dead);
+            if (!waitingBalls.length) return;
+            waitingBalls.forEach(ball => {
+                const speed = 0.82 * st.speedMultiplier;
+                ball.vx = 0.46 * st.speedMultiplier * st.nextLaunchDirection;
+                ball.vy = -Math.sqrt(Math.max(0.2, speed * speed - ball.vx * ball.vx));
+                ball.launched = true;
+                st.nextLaunchDirection *= -1;
+            });
+            st.message = '벽돌을 향해 발사';
+            playArcadeSound('breakout-launch');
+        }
+
+        function breakoutBrickAt(st, x, y) {
+            return st.bricks.find(brick => (
+                !brick.destroyed &&
+                x >= brick.x && x < brick.x + brick.width &&
+                y >= brick.y && y < brick.y + brick.height
+            ));
+        }
+
+        function spawnBreakoutItem(st, brick) {
+            if (!brick.drop) return;
+            st.items.push({
+                x: brick.x + Math.floor(brick.width / 2),
+                y: brick.y + brick.height,
+                vy: 0.48,
+                kind: brick.drop,
+                dead: false
+            });
+            playArcadeSound('item-drop');
+        }
+
+        function multiplyBreakoutSpeed(st, factor) {
+            st.speedMultiplier *= factor;
+            st.balls.forEach(ball => {
+                if (!ball.launched || ball.dead) return;
+                ball.vx *= factor;
+                ball.vy *= factor;
+            });
+        }
+
+        function increaseBreakoutSpeed(st) {
+            while (st.destroyedBricks >= st.nextSpeedMilestone) {
+                multiplyBreakoutSpeed(st, 1.05);
+                st.nextSpeedMilestone += 10;
+                st.message = `벽돌 10개 돌파 · 공 속도 ${Math.round(st.speedMultiplier * 100)}%`;
+                playArcadeSound('speed-up');
+            }
+        }
+
+        function increaseBreakoutEndgameSpeed(st) {
+            const remaining = st.targetBricks - st.destroyedBricks;
+            if (remaining <= 10 && !st.lastTenSpeedBoostApplied) {
+                st.lastTenSpeedBoostApplied = true;
+                multiplyBreakoutSpeed(st, 1.25);
+                st.message = `남은 벽돌 10개 · 공 속도 25% 추가 증가`;
+                playArcadeSound('speed-up');
+            }
+            if (remaining <= 5 && !st.lastFiveSpeedBoostApplied) {
+                st.lastFiveSpeedBoostApplied = true;
+                multiplyBreakoutSpeed(st, 1.25);
+                st.message = `남은 벽돌 5개 · 공 속도 다시 25% 증가`;
+                playArcadeSound('speed-up');
+            }
+        }
+
+        function damageBreakoutBrick(st, brick, instantBreak = false) {
+            if (brick.steel) {
+                st.score += 5;
+                playArcadeSound('breakout-steel');
+                return;
+            }
+            brick.hp = instantBreak ? 0 : brick.hp - 1;
+            st.combo++;
+            st.score += 20 * st.combo;
+            playArcadeSound('breakout-brick', brick.hp);
+            if (brick.hp > 0) return;
+
+            brick.destroyed = true;
+            st.destroyedBricks++;
+            st.score += 80 * st.combo;
+            spawnBreakoutItem(st, brick);
+            increaseBreakoutSpeed(st);
+            increaseBreakoutEndgameSpeed(st);
+            if (st.destroyedBricks >= st.targetBricks) win(`모든 벽돌 제거 · ${st.score}점`);
+        }
+
+        function reboundBreakoutFromPaddle(st, ball, nextX) {
+            const center = st.paddle.x + (st.paddle.width - 1) / 2;
+            const relative = Math.max(-1, Math.min(1, (nextX - center) / (st.paddle.width / 2)));
+            const speed = Math.max(0.72, Math.hypot(ball.vx, ball.vy));
+            let vx = speed * relative * 0.82;
+            if (Math.abs(vx) < 0.13) vx = 0.13 * (st.nextLaunchDirection || 1);
+            ball.vx = vx;
+            ball.vy = -Math.sqrt(Math.max(0.16, speed * speed - vx * vx));
+            ball.y = st.paddle.y - 0.15;
+            ball.x = Math.max(st.paddle.x, Math.min(st.paddle.x + st.paddle.width - 1, nextX));
+            st.combo = 0;
+        }
+
+        function stepBreakoutBall(st, ball) {
+            if (!ball.launched || ball.dead || st.over) return;
+            const microSteps = Math.max(1, Math.ceil(Math.max(Math.abs(ball.vx), Math.abs(ball.vy)) * 5));
+
+            for (let step = 0; step < microSteps && !ball.dead && !st.over; step++) {
+                let stepX = ball.vx / microSteps;
+                let stepY = ball.vy / microSteps;
+                let nextX = ball.x + stepX;
+                let nextY = ball.y + stepY;
+
+                if (nextX < 1 || nextX > SIZE - 2) {
+                    ball.vx *= -1;
+                    stepX = ball.vx / microSteps;
+                    nextX = Math.max(1, Math.min(SIZE - 2, ball.x + stepX));
+                }
+                if (nextY < 1) {
+                    ball.vy = Math.abs(ball.vy);
+                    stepY = ball.vy / microSteps;
+                    nextY = Math.max(1, ball.y + stepY);
+                }
+
+                const hitsPaddle = (
+                    ball.vy > 0 &&
+                    nextY >= st.paddle.y - 0.25 && nextY < st.paddle.y + st.paddle.height &&
+                    nextX >= st.paddle.x - 0.25 && nextX < st.paddle.x + st.paddle.width + 0.25
+                );
+                if (hitsPaddle) {
+                    reboundBreakoutFromPaddle(st, ball, nextX);
+                    playArcadeSound('breakout-paddle');
+                    continue;
+                }
+
+                const brick = breakoutBrickAt(st, nextX, nextY);
+                if (brick) {
+                    if (!brick.steel && st.fireballCharges > 0) {
+                        st.fireballCharges--;
+                        st.message = '파이어볼 적중 · 벽돌 관통 파괴';
+                        playArcadeSound('item-fireball');
+                        damageBreakoutBrick(st, brick, true);
+                        ball.x = nextX;
+                        ball.y = nextY;
+                        continue;
+                    }
+                    const outsideX = ball.x < brick.x || ball.x >= brick.x + brick.width;
+                    const outsideY = ball.y < brick.y || ball.y >= brick.y + brick.height;
+                    if (outsideX) ball.vx *= -1;
+                    if (outsideY || !outsideX) ball.vy *= -1;
+                    damageBreakoutBrick(st, brick);
+                    continue;
+                }
+
+                ball.x = nextX;
+                ball.y = nextY;
+                if (ball.y > SIZE) ball.dead = true;
+            }
+        }
+
+        function addBreakoutMultiball(st) {
+            const source = st.balls.find(ball => ball.launched && !ball.dead);
+            if (!source) return;
+            const speed = Math.max(0.72, Math.hypot(source.vx, source.vy));
+            const vertical = -Math.max(speed * 0.72, Math.abs(source.vy) * 0.8);
+            const horizontal = Math.sqrt(Math.max(0.14, speed * speed - vertical * vertical));
+            st.balls.push(
+                { x: source.x, y: source.y, vx: -horizontal, vy: vertical, launched: true, dead: false },
+                { x: source.x, y: source.y, vx: horizontal, vy: vertical, launched: true, dead: false }
+            );
+        }
+
+        function fireBreakoutMissile(st) {
+            const x = st.missileSide < 0
+                ? st.paddle.x + 1
+                : st.paddle.x + st.paddle.width - 2;
+            st.missiles.push({ x, y: st.paddle.y - 1, vy: -1.8, dead: false });
+            st.missileSide *= -1;
+            st.missilesFired++;
+            playArcadeSound('missile-shot');
+        }
+
+        function stepBreakoutMissile(st, missile) {
+            const microSteps = Math.max(1, Math.ceil(Math.abs(missile.vy) * 3));
+            for (let step = 0; step < microSteps && !missile.dead && !st.over; step++) {
+                const nextY = missile.y + missile.vy / microSteps;
+                const brick = breakoutBrickAt(st, missile.x, nextY);
+                if (brick) {
+                    missile.dead = true;
+                    if (!brick.steel) damageBreakoutBrick(st, brick);
+                    return;
+                }
+                missile.y = nextY;
+                if (missile.y < 1) missile.dead = true;
+            }
+        }
+
+        function updateBreakoutMissiles(st) {
+            while (st.missileShotsRemaining > 0 && st.elapsedMs >= st.nextMissileAtMs) {
+                fireBreakoutMissile(st);
+                st.missileShotsRemaining--;
+                st.nextMissileAtMs += 500;
+            }
+            if (st.missileShotsRemaining === 0) st.missileUntilMs = 0;
+
+            st.missiles.forEach(missile => stepBreakoutMissile(st, missile));
+            st.missiles = st.missiles.filter(missile => !missile.dead);
+        }
+
+        function collectBreakoutItem(st, item) {
+            if (item.kind === 'missile') {
+                st.missileShotsRemaining = 10;
+                st.missileUntilMs = st.elapsedMs + 5000;
+                st.nextMissileAtMs = st.elapsedMs + 500;
+                st.message = '미사일 장전 · 5초 동안 10발 자동 발사';
+                playArcadeSound('item-missile');
+            } else if (item.kind === 'fireball') {
+                st.fireballCharges = 1;
+                st.message = '파이어볼 1회 충전 · 다음 벽돌 관통 파괴';
+                playArcadeSound('item-fireball');
+            } else {
+                addBreakoutMultiball(st);
+                st.message = '멀티볼 · 공 2개 추가';
+                playArcadeSound('item-multiball');
+            }
+            item.dead = true;
+        }
+
+        function updateBreakoutItems(st) {
+            st.items.forEach(item => {
+                item.y += item.vy;
+                if (
+                    item.y >= st.paddle.y - 1 && item.y <= st.paddle.y + st.paddle.height &&
+                    item.x >= st.paddle.x && item.x < st.paddle.x + st.paddle.width
+                ) {
+                    collectBreakoutItem(st, item);
+                } else if (item.y > SIZE) {
+                    item.dead = true;
+                }
+            });
+            st.items = st.items.filter(item => !item.dead);
+        }
+
+        function resetBreakoutBall(st) {
+            st.paddle.x = 25;
+            st.combo = 0;
+            st.items = [];
+            st.balls = [makeAttachedBreakoutBall(st)];
+            st.message = `공을 놓쳤습니다 · 남은 기체 ${st.lives} · Space로 재발사`;
+        }
+
+        function updateBreakout(st) {
+            st.elapsedMs += TICK_MS;
+            updateBreakoutMissiles(st);
+            if (st.over) return;
+
+            st.balls.forEach(ball => stepBreakoutBall(st, ball));
+            if (st.over) return;
+            st.balls = st.balls.filter(ball => !ball.dead);
+            updateBreakoutItems(st);
+
+            if (!st.balls.length) {
+                st.lives--;
+                playArcadeSound('life-lost');
+                if (st.lives <= 0) {
+                    lose(`기체 소진 · 벽돌 ${st.destroyedBricks}/${st.targetBricks}`);
+                } else {
+                    resetBreakoutBall(st);
+                }
+            }
+        }
+
+        function breakoutBrickColor(brick) {
+            if (brick.steel) return BREAKOUT_STEEL;
+            if (brick.special) return BREAKOUT_SPECIAL;
+            if (brick.hp >= 3) return C.yellow;
+            if (brick.hp === 2) return C.orange;
+            return C.green;
+        }
+
+        function drawBreakoutItem(buffer, item) {
+            const x = Math.round(item.x);
+            const y = Math.round(item.y);
+            if (item.kind === 'missile') {
+                setPixel(buffer, x, y - 1, C.empty);
+                setPixel(buffer, x, y, C.cyan);
+                setPixel(buffer, x, y + 1, C.red);
+            } else if (item.kind === 'fireball') {
+                drawPlus(buffer, x, y, C.orange);
+                setPixel(buffer, x, y, C.yellow);
+            } else {
+                setPixel(buffer, x, y - 1, C.pink);
+                setPixel(buffer, x - 1, y + 1, C.pink);
+                setPixel(buffer, x + 1, y + 1, C.pink);
+            }
+        }
+
+        function renderBreakout(st, buffer) {
+            st.bricks.forEach(brick => {
+                if (brick.destroyed) return;
+                rect(buffer, brick.x, brick.y, brick.width, brick.height, breakoutBrickColor(brick));
+                setPixel(buffer, brick.x, brick.y, brick.steel ? C.gray : C.empty);
+            });
+            st.items.forEach(item => drawBreakoutItem(buffer, item));
+            st.missiles.forEach(missile => {
+                setPixel(buffer, Math.round(missile.x), Math.round(missile.y), BREAKOUT_ITEM_COLORS.missile);
+                setPixel(buffer, Math.round(missile.x), Math.round(missile.y) + 1, C.red);
+            });
+            rect(buffer, st.paddle.x, st.paddle.y, st.paddle.width, st.paddle.height, C.cyan);
+            setPixel(buffer, st.paddle.x + Math.floor(st.paddle.width / 2), st.paddle.y, C.empty);
+            st.balls.forEach(ball => {
+                const ballColor = st.fireballCharges > 0 ? C.orange : C.empty;
+                setPixel(buffer, Math.round(ball.x), Math.round(ball.y), ballColor);
+                if (ball.launched) setPixel(buffer, Math.round(ball.x), Math.round(ball.y) + 1, st.fireballCharges > 0 ? C.red : C.yellow);
+            });
+        }
+
+        // 7. 메모리 카드
+        const MEMORY_BACK = '#fb7185';
+        const MEMORY_BORDER = '#f8fafc';
+        const MEMORY_CURSOR = '#2563eb';
+        const MEMORY_DIGITS = {
+            1: ['010', '110', '010', '010', '111'],
+            2: ['111', '001', '111', '100', '111'],
+            3: ['111', '001', '111', '001', '111'],
+            4: ['101', '101', '111', '001', '001'],
+            5: ['111', '100', '111', '001', '111'],
+            6: ['111', '100', '111', '101', '111'],
+            7: ['111', '001', '010', '010', '010'],
+            8: ['111', '101', '111', '101', '111']
+        };
+        const MEMORY_SYMBOLS = [
+            { name: '사과', background: '#fde68a' },
+            { name: '열쇠', background: '#67e8f9' },
+            { name: '카메라', background: '#c4b5fd' },
+            { name: '주사위', background: '#86efac' },
+            { name: '동전', background: '#f9a8d4' },
+            { name: '하트', background: '#fca5a5' },
+            { name: '별', background: '#93c5fd' },
+            { name: '로켓', background: '#fdba74' }
+        ];
+
+        function memoryFrame(buffer, x, y, width, height, color) {
+            hline(buffer, x, x + width - 1, y, color);
+            hline(buffer, x, x + width - 1, y + height - 1, color);
+            vline(buffer, x, y, y + height - 1, color);
+            vline(buffer, x + width - 1, y, y + height - 1, color);
+        }
+
+        function makeMemoryCards() {
+            const symbols = shuffle(Array.from({ length: 16 }, (_, index) => Math.floor(index / 2)));
+            return symbols.map((symbol, index) => ({
+                symbol,
+                x: 3 + index % 4 * 14,
+                y: 6 + Math.floor(index / 4) * 13,
+                width: 12,
+                height: 11,
+                matched: false
+            }));
+        }
+
+        function initMemoryGame() {
+            const map = makeMap('#fff3c4');
+            border(map, '#d97706');
+            const st = createBaseState(map, ['#d97706'], '같은 그림 8쌍을 모두 찾기');
+            st.cards = makeMemoryCards();
+            st.cursor = 0;
+            st.selectedIndex = null;
+            st.comparing = [];
+            st.pairs = 0;
+            st.chances = 8;
+            st.elapsedMs = 0;
+            st.previewUntilMs = 0;
+            st.compareUntilMs = 0;
+            st.lastCountdownSound = null;
+            st.phase = 'ready';
+            st.message = '시작을 누르면 카드를 8초 동안 공개합니다';
+            return st;
+        }
+
+        function moveMemoryGame(st, dx, dy) {
+            if (st.phase !== 'play') return;
+            const row = Math.floor(st.cursor / 4);
+            const column = st.cursor % 4;
+            const nextRow = (row + dy + 4) % 4;
+            const nextColumn = (column + dx + 4) % 4;
+            st.cursor = nextRow * 4 + nextColumn;
+            st.message = st.selectedIndex === null ? '카드를 선택하세요' : '두 번째 카드를 선택하거나 첫 카드를 다시 눌러 해제하세요';
+            playArcadeSound('memory-cursor');
+        }
+
+        function actionMemoryGame(st) {
+            if (st.phase !== 'play') return;
+            const card = st.cards[st.cursor];
+            if (card.matched) {
+                st.message = '이미 맞춘 카드입니다';
+                return;
+            }
+            if (st.selectedIndex === st.cursor) {
+                st.selectedIndex = null;
+                st.message = '카드 선택 해제';
+                playArcadeSound('card-deselect');
+                return;
+            }
+            if (st.selectedIndex === null) {
+                st.selectedIndex = st.cursor;
+                st.message = '첫 번째 카드 선택 · 다른 카드를 고르세요';
+                playArcadeSound('card-select');
+                return;
+            }
+
+            st.comparing = [st.selectedIndex, st.cursor];
+            st.selectedIndex = null;
+            st.phase = 'comparing';
+            st.compareUntilMs = st.elapsedMs + 1000;
+            st.message = '두 카드를 펼쳐 비교합니다';
+            playArcadeSound('card-flip');
+        }
+
+        function resolveMemoryCards(st) {
+            const [firstIndex, secondIndex] = st.comparing;
+            const first = st.cards[firstIndex];
+            const second = st.cards[secondIndex];
+            st.comparing = [];
+
+            if (first.symbol === second.symbol) {
+                first.matched = true;
+                second.matched = true;
+                st.pairs++;
+                st.score = st.pairs;
+                playArcadeSound('card-match');
+                if (st.pairs >= 8) {
+                    st.phase = 'complete';
+                    win(`8쌍을 모두 맞췄습니다 · 남은 기회 ${st.chances}`);
+                    return;
+                }
+                st.phase = 'play';
+                st.message = `정답 · ${st.pairs}/8쌍 완성`;
+                return;
+            }
+
+            st.chances--;
+            playArcadeSound('card-mismatch');
+            if (st.chances <= 0) {
+                st.phase = 'failed';
+                lose(`기회를 모두 사용했습니다 · ${st.pairs}/8쌍`);
+                return;
+            }
+            st.phase = 'play';
+            st.message = `다른 카드입니다 · 남은 기회 ${st.chances}`;
+        }
+
+        function updateMemoryGame(st) {
+            st.elapsedMs += TICK_MS;
+            if (st.phase === 'ready') {
+                st.phase = 'preview';
+                st.previewUntilMs = st.elapsedMs + 8000;
+                st.lastCountdownSound = 8;
+                st.message = '카드 위치를 기억하세요 · 8초';
+                playArcadeSound('memory-count', 8);
+                return;
+            }
+            if (st.phase === 'preview') {
+                const remaining = Math.max(0, Math.ceil((st.previewUntilMs - st.elapsedMs) / 1000));
+                if (st.elapsedMs >= st.previewUntilMs) {
+                    st.phase = 'play';
+                    st.message = '카드가 뒤집혔습니다 · 방향키와 Space로 선택';
+                    playArcadeSound('card-flip');
+                } else {
+                    st.message = `카드 위치를 기억하세요 · ${remaining}초`;
+                    if (remaining !== st.lastCountdownSound) {
+                        st.lastCountdownSound = remaining;
+                        playArcadeSound('memory-count', remaining);
+                    }
+                }
+                return;
+            }
+            if (st.phase === 'comparing' && st.elapsedMs >= st.compareUntilMs) resolveMemoryCards(st);
+        }
+
+        function drawMemoryIcon(buffer, card) {
+            const x = card.x;
+            const y = card.y;
+            const cx = x + 6;
+            const cy = y + 5;
+            switch (card.symbol) {
+                case 0:
+                    rect(buffer, cx - 2, cy - 1, 5, 4, C.red);
+                    setPixel(buffer, cx - 2, cy + 2, MEMORY_SYMBOLS[0].background);
+                    setPixel(buffer, cx + 2, cy + 2, MEMORY_SYMBOLS[0].background);
+                    setPixel(buffer, cx, cy - 3, C.brown);
+                    setPixel(buffer, cx + 1, cy - 3, C.green);
+                    break;
+                case 1:
+                    rect(buffer, cx - 2, cy - 2, 4, 4, C.empty);
+                    rect(buffer, cx - 1, cy - 1, 2, 2, MEMORY_SYMBOLS[1].background);
+                    vline(buffer, cx, cy + 1, cy + 3, C.empty);
+                    setPixel(buffer, cx + 1, cy + 2, C.empty);
+                    break;
+                case 2:
+                    rect(buffer, cx - 3, cy - 2, 7, 5, C.brown);
+                    rect(buffer, cx - 1, cy - 1, 3, 3, C.cyan);
+                    setPixel(buffer, cx, cy, C.black);
+                    setPixel(buffer, cx + 2, cy - 3, C.empty);
+                    break;
+                case 3:
+                    rect(buffer, cx - 3, cy - 3, 6, 6, C.empty);
+                    setPixel(buffer, cx - 2, cy - 2, C.black);
+                    setPixel(buffer, cx, cy, C.black);
+                    setPixel(buffer, cx + 1, cy + 1, C.black);
+                    break;
+                case 4:
+                    rect(buffer, cx - 2, cy - 2, 5, 5, C.gold);
+                    setPixel(buffer, cx - 2, cy - 2, MEMORY_SYMBOLS[4].background);
+                    setPixel(buffer, cx + 2, cy - 2, MEMORY_SYMBOLS[4].background);
+                    setPixel(buffer, cx - 2, cy + 2, MEMORY_SYMBOLS[4].background);
+                    setPixel(buffer, cx + 2, cy + 2, MEMORY_SYMBOLS[4].background);
+                    rect(buffer, cx - 1, cy - 1, 3, 3, C.yellow);
+                    setPixel(buffer, cx, cy, C.gold);
+                    break;
+                case 5:
+                    rect(buffer, cx - 2, cy - 2, 2, 2, C.red);
+                    rect(buffer, cx + 1, cy - 2, 2, 2, C.red);
+                    rect(buffer, cx - 2, cy, 5, 2, C.red);
+                    rect(buffer, cx - 1, cy + 2, 3, 1, C.red);
+                    setPixel(buffer, cx, cy + 3, C.red);
+                    break;
+                case 6:
+                    hline(buffer, cx - 2, cx + 2, cy, C.yellow);
+                    vline(buffer, cx, cy - 2, cy + 2, C.yellow);
+                    setPixel(buffer, cx - 1, cy - 1, C.gold);
+                    setPixel(buffer, cx + 1, cy - 1, C.gold);
+                    setPixel(buffer, cx - 1, cy + 1, C.gold);
+                    setPixel(buffer, cx + 1, cy + 1, C.gold);
+                    break;
+                default:
+                    vline(buffer, cx, cy - 3, cy + 2, C.empty);
+                    setPixel(buffer, cx - 1, cy - 1, C.blue);
+                    setPixel(buffer, cx + 1, cy - 1, C.blue);
+                    setPixel(buffer, cx - 1, cy + 2, C.red);
+                    setPixel(buffer, cx + 1, cy + 2, C.red);
+                    setPixel(buffer, cx, cy - 3, C.cyan);
+            }
+        }
+
+        function memoryCountdownValue(st) {
+            return Math.max(1, Math.min(8, Math.ceil((st.previewUntilMs - st.elapsedMs) / 1000)));
+        }
+
+        function drawMemoryCountdown(buffer, value) {
+            const pattern = MEMORY_DIGITS[value];
+            rect(buffer, 27, 1, 7, 5, C.black);
+            pattern.forEach((row, y) => {
+                [...row].forEach((pixel, x) => {
+                    if (pixel === '1') setPixel(buffer, 29 + x, 1 + y, C.yellow);
+                });
+            });
+        }
+
+        function renderMemoryGame(st, buffer) {
+            const previewVisible = st.phase === 'preview' && st.running;
+            const comparison = new Set(st.comparing);
+            st.cards.forEach((card, index) => {
+                const visible = card.matched || previewVisible || (st.phase === 'comparing' && st.running && comparison.has(index)) || st.phase === 'failed';
+                rect(buffer, card.x, card.y, card.width, card.height, MEMORY_BORDER);
+                rect(buffer, card.x + 1, card.y + 1, card.width - 2, card.height - 2, visible ? MEMORY_SYMBOLS[card.symbol].background : MEMORY_BACK);
+                if (visible) drawMemoryIcon(buffer, card);
+                if (st.selectedIndex === index) memoryFrame(buffer, card.x - 1, card.y - 1, card.width + 2, card.height + 2, C.yellow);
+                if (st.phase === 'play' && st.cursor === index) memoryFrame(buffer, card.x - 2, card.y - 2, card.width + 4, card.height + 4, MEMORY_CURSOR);
+                if (card.matched) memoryFrame(buffer, card.x, card.y, card.width, card.height, C.green);
+            });
+            if (previewVisible) drawMemoryCountdown(buffer, memoryCountdownValue(st));
+        }
+
+        function memoryGoalText(st) {
+            if (st.phase === 'ready') return '시작하면 8초 동안 전체 공개';
+            if (st.phase === 'preview') {
+                const remaining = Math.max(0, Math.ceil((st.previewUntilMs - st.elapsedMs) / 1000));
+                return `기억 시간 ${remaining}초 · 카드 16장`;
+            }
+            if (st.phase === 'comparing') return `두 카드 비교 중 · 남은 기회 ${st.chances}`;
+            return `남은 쌍 ${8 - st.pairs}개 · 기회 ${st.chances}회`;
+        }
+
+        // 8. 픽셀 테트리스
+        const TETRIS_WIDTH = 14;
+        const TETRIS_HEIGHT = 25;
+        const TETRIS_CELL = 2;
+        const TETRIS_X = 3;
+        const TETRIS_Y = 5;
+        const TETRIS_TARGET_LINES = 30;
+        const TETRIS_TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+        const TETRIS_COLORS = {
+            I: '#22d3ee',
+            O: '#facc15',
+            T: '#a855f7',
+            S: '#22c55e',
+            Z: '#ef4444',
+            J: '#2563eb',
+            L: '#f97316'
+        };
+        const TETRIS_PRISM_COLORS = ['#ef4444', '#facc15', '#22c55e', '#22d3ee', '#3b82f6', '#a855f7', '#ec4899'];
+        const TETRIS_BOMB_COLORS = ['#fef08a', '#f472b6'];
+        const TETRIS_BASE_SHAPES = {
+            I: [[1, 1, 1, 1]],
+            O: [[1, 1], [1, 1]],
+            T: [[1, 1, 1], [0, 1, 0]],
+            S: [[0, 1, 1], [1, 1, 0]],
+            Z: [[1, 1, 0], [0, 1, 1]],
+            J: [[1, 0, 0], [1, 1, 1]],
+            L: [[0, 0, 1], [1, 1, 1]]
+        };
+
+        function emptyTetrisRow() {
+            return Array(TETRIS_WIDTH).fill(null);
+        }
+
+        function cloneTetrisMatrix(matrix) {
+            return matrix.map(row => row.slice());
+        }
+
+        function rotateTetrisMatrixCCW(matrix) {
+            const height = matrix.length;
+            const width = matrix[0].length;
+            const rotated = Array.from({ length: width }, () => Array(height).fill(0));
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) rotated[width - 1 - x][y] = matrix[y][x];
+            }
+            return rotated;
+        }
+
+        function tetrisMatrixCells(matrix) {
+            const cells = [];
+            matrix.forEach((row, y) => row.forEach((filled, x) => {
+                if (filled) cells.push({ x, y, index: cells.length });
+            }));
+            return cells;
+        }
+
+        function makeTetrisPiece(descriptor) {
+            const matrix = cloneTetrisMatrix(TETRIS_BASE_SHAPES[descriptor.type]);
+            return {
+                type: descriptor.type,
+                special: descriptor.special || null,
+                matrix,
+                x: Math.floor((TETRIS_WIDTH - matrix[0].length) / 2),
+                y: 0
+            };
+        }
+
+        function tetrisPieceCells(piece, matrix = piece.matrix, x = piece.x, y = piece.y) {
+            return tetrisMatrixCells(matrix).map(cell => ({
+                x: x + cell.x,
+                y: y + cell.y,
+                index: cell.index
+            }));
+        }
+
+        function canPlaceTetrisPiece(st, piece, matrix = piece.matrix, x = piece.x, y = piece.y) {
+            return tetrisPieceCells(piece, matrix, x, y).every(cell => (
+                cell.x >= 0 && cell.x < TETRIS_WIDTH &&
+                cell.y < TETRIS_HEIGHT &&
+                (cell.y < 0 || !st.board[cell.y][cell.x])
+            ));
+        }
+
+        function takeTetrisBagType(st) {
+            if (!st.bag.length) st.bag = shuffle(TETRIS_TYPES.slice());
+            return st.bag.pop();
+        }
+
+        function generateTetrisDescriptor(st) {
+            const descriptor = { type: takeTetrisBagType(st), special: null };
+            if (!st.sequenceLastSpecial && st.normalSinceBomb >= st.nextBombAt) {
+                descriptor.special = 'bomb';
+                st.normalSinceBomb = 0;
+                st.nextBombAt = randInt(25, 30);
+            } else if (!st.sequenceLastSpecial && st.normalSincePrism >= st.nextPrismAt) {
+                descriptor.special = 'prism';
+                st.normalSincePrism = 0;
+                st.nextPrismAt = randInt(10, 14);
+            }
+
+            if (descriptor.special) {
+                st.sequenceLastSpecial = true;
+            } else {
+                st.sequenceLastSpecial = false;
+                st.normalSincePrism++;
+                st.normalSinceBomb++;
+            }
+            return descriptor;
+        }
+
+        function ensureTetrisQueue(st) {
+            while (st.nextPieces.length < 2) st.nextPieces.push(generateTetrisDescriptor(st));
+        }
+
+        function tetrisDescriptorName(descriptor) {
+            if (!descriptor) return '-';
+            if (descriptor.special === 'prism') return `프리즘 ${descriptor.type}`;
+            if (descriptor.special === 'bomb') return `폭발 ${descriptor.type}`;
+            return descriptor.type;
+        }
+
+        function spawnTetrisPiece(st) {
+            ensureTetrisQueue(st);
+            const descriptor = st.nextPieces.shift();
+            ensureTetrisQueue(st);
+            st.active = makeTetrisPiece(descriptor);
+            st.phase = 'playing';
+            st.dropAccumulatorMs = 0;
+            if (!canPlaceTetrisPiece(st, st.active)) {
+                st.active = null;
+                st.message = '블록이 천장에 닿았습니다';
+                lose('블록이 천장에 닿았습니다');
+            }
+        }
+
+        function initTetris() {
+            const map = makeMap('#020617');
+            border(map, '#0f172a');
+            const st = createBaseState(map, ['#0f172a'], `가로줄 ${TETRIS_TARGET_LINES}개 제거`);
+            st.board = Array.from({ length: TETRIS_HEIGHT }, emptyTetrisRow);
+            st.bag = [];
+            st.nextPieces = [];
+            st.active = null;
+            st.phase = 'playing';
+            st.lines = 0;
+            st.level = 1;
+            st.combo = -1;
+            st.elapsedMs = 0;
+            st.dropAccumulatorMs = 0;
+            st.afterimages = [];
+            st.dropTrails = [];
+            st.particles = [];
+            st.clearingRows = [];
+            st.pendingEraseTargets = [];
+            st.specialOriginCells = [];
+            st.bombFragments = [];
+            st.bombRemoved = 0;
+            st.normalSincePrism = 0;
+            st.normalSinceBomb = 0;
+            st.nextPrismAt = randInt(10, 14);
+            st.nextBombAt = randInt(25, 30);
+            st.sequenceLastSpecial = false;
+            ensureTetrisQueue(st);
+            spawnTetrisPiece(st);
+            st.message = '방향키로 이동 · ↑ 반시계 회전';
+            return st;
+        }
+
+        function addTetrisAfterimage(st) {
+            if (!st.active) return;
+            tetrisPieceCells(st.active).forEach(cell => st.afterimages.push({ ...cell, expiresAtMs: st.elapsedMs + 150 }));
+        }
+
+        function addTetrisParticles(st, cells, countPerCell = 1) {
+            cells.forEach((cell, cellIndex) => {
+                for (let count = 0; count < countPerCell; count++) {
+                    st.particles.push({
+                        x: cell.x + 0.5,
+                        y: cell.y + 0.5,
+                        vx: (Math.random() - 0.5) * 0.7,
+                        vy: -0.25 - Math.random() * 0.45,
+                        life: 8 + randInt(0, 5),
+                        color: TETRIS_PRISM_COLORS[(cellIndex + count + st.tick) % TETRIS_PRISM_COLORS.length]
+                    });
+                }
+            });
+        }
+
+        function updateTetrisParticles(st) {
+            st.afterimages = st.afterimages.filter(effect => effect.expiresAtMs > st.elapsedMs);
+            st.dropTrails = st.dropTrails.filter(effect => effect.expiresAtMs > st.elapsedMs);
+            st.particles.forEach(particle => {
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.vy += 0.08;
+                particle.life--;
+            });
+            st.particles = st.particles.filter(particle => particle.life > 0);
+        }
+
+        function rotateTetrisPiece(st) {
+            if (!st.active || st.phase !== 'playing') return;
+            const rotated = rotateTetrisMatrixCCW(st.active.matrix);
+            const kicks = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1]];
+            for (const [kickX, kickY] of kicks) {
+                if (canPlaceTetrisPiece(st, st.active, rotated, st.active.x + kickX, st.active.y + kickY)) {
+                    addTetrisAfterimage(st);
+                    st.active.matrix = rotated;
+                    st.active.x += kickX;
+                    st.active.y += kickY;
+                    st.message = '반시계 방향 회전';
+                    playTetrisSound('rotate');
+                    return;
+                }
+            }
+            st.message = '회전 공간이 부족합니다';
+        }
+
+        function moveTetris(st, dx, dy) {
+            if (!st.active || st.phase !== 'playing') return;
+            if (dy < 0) {
+                rotateTetrisPiece(st);
+                return;
+            }
+            if (dx) {
+                if (canPlaceTetrisPiece(st, st.active, st.active.matrix, st.active.x + dx, st.active.y)) {
+                    addTetrisAfterimage(st);
+                    st.active.x += dx;
+                    st.message = '블록 이동';
+                    playTetrisSound('move');
+                }
+                return;
+            }
+            if (dy > 0) {
+                if (canPlaceTetrisPiece(st, st.active, st.active.matrix, st.active.x, st.active.y + 1)) {
+                    st.active.y++;
+                    st.score++;
+                } else {
+                    lockTetrisPiece(st);
+                }
+            }
+        }
+
+        function actionTetris(st) {
+            if (!st.active || st.phase !== 'playing') return;
+            const startCells = tetrisPieceCells(st.active);
+            let distance = 0;
+            while (canPlaceTetrisPiece(st, st.active, st.active.matrix, st.active.x, st.active.y + 1)) {
+                st.active.y++;
+                distance++;
+            }
+            if (distance) {
+                startCells.forEach(cell => st.dropTrails.push({ x: cell.x, fromY: cell.y, toY: cell.y + distance, expiresAtMs: st.elapsedMs + 180 }));
+                st.score += distance * 2;
+            }
+            st.message = `하드 드롭 · ${distance}칸`;
+            playTetrisSound('drop');
+            lockTetrisPiece(st);
+        }
+
+        function fullTetrisRows(st) {
+            const rows = [];
+            st.board.forEach((row, y) => {
+                if (row.every(Boolean)) rows.push(y);
+            });
+            return rows;
+        }
+
+        function startTetrisLineClear(st, rows) {
+            st.phase = 'line-clear';
+            st.clearingRows = rows;
+            st.lineEffectStartedMs = st.elapsedMs;
+            st.lineEffectUntilMs = st.elapsedMs + 360;
+            st.combo = st.combo < 0 ? 0 : st.combo + 1;
+            addTetrisParticles(st, rows.flatMap(y => Array.from({ length: TETRIS_WIDTH }, (_, x) => ({ x, y }))), rows.length === 4 ? 2 : 1);
+            st.message = `${rows.length}줄 완성 · 제거 효과`;
+            playTetrisSound('line', rows.length);
+        }
+
+        function finishTetrisLineClear(st) {
+            const removing = new Set(st.clearingRows);
+            const remaining = st.board.filter((row, y) => !removing.has(y));
+            while (remaining.length < TETRIS_HEIGHT) remaining.unshift(emptyTetrisRow());
+            st.board = remaining;
+            const cleared = st.clearingRows.length;
+            const scores = [0, 100, 300, 500, 800];
+            st.score += (scores[cleared] + Math.max(0, st.combo) * 50) * st.level;
+            st.lines += cleared;
+            st.clearingRows = [];
+            const oldLevel = st.level;
+            st.level = 1 + Math.floor(st.lines / 10);
+            if (st.level > oldLevel) playTetrisSound('level');
+            if (st.lines >= TETRIS_TARGET_LINES) {
+                win(`${TETRIS_TARGET_LINES}줄 제거 완료 · ${st.score}점`);
+                return;
+            }
+            st.message = `${cleared}줄 제거 · 총 ${st.lines}/${TETRIS_TARGET_LINES}`;
+            spawnTetrisPiece(st);
+        }
+
+        function beginPrismErase(st, piece) {
+            const cells = tetrisPieceCells(piece).sort((a, b) => b.y - a.y);
+            const targets = [];
+            const targeted = new Set();
+            cells.forEach(cell => {
+                for (let y = Math.max(0, cell.y + 1); y < TETRIS_HEIGHT; y++) {
+                    const targetKey = key(cell.x, y);
+                    if (st.board[y][cell.x] && !targeted.has(targetKey)) {
+                        targeted.add(targetKey);
+                        targets.push({ x: cell.x, y });
+                        break;
+                    }
+                }
+            });
+            st.active = null;
+            st.phase = 'prism-erase';
+            st.pendingEraseTargets = targets;
+            st.specialOriginCells = cells;
+            st.specialEffectUntilMs = st.elapsedMs + 360;
+            addTetrisParticles(st, targets, 2);
+            st.message = targets.length ? `프리즘 브레이커 · ${targets.length}칸 제거` : '프리즘 브레이커 · 대상 없음';
+            playTetrisSound('erase', Math.max(1, targets.length));
+        }
+
+        function finishPrismErase(st) {
+            st.pendingEraseTargets.forEach(target => {
+                if (st.board[target.y][target.x]) {
+                    st.board[target.y][target.x] = null;
+                    st.score += 75;
+                }
+            });
+            st.pendingEraseTargets = [];
+            st.specialOriginCells = [];
+            spawnTetrisPiece(st);
+        }
+
+        function beginBombFuse(st, piece) {
+            st.specialOriginCells = tetrisPieceCells(piece);
+            st.active = null;
+            st.phase = 'bomb-fuse';
+            st.bombFuseStartedMs = st.elapsedMs;
+            st.bombFuseUntilMs = st.elapsedMs + 1200;
+            st.nextBombBeepAtMs = st.elapsedMs;
+            st.message = '모노크롬 블록 점멸 · 폭발 주의';
+        }
+
+        function explodeTetrisBomb(st) {
+            const fragments = [];
+            st.specialOriginCells.forEach((cell, cellIndex) => {
+                for (let duplicate = 0; duplicate < 2; duplicate++) {
+                    const direction = duplicate === 0 ? -1 : 1;
+                    fragments.push({
+                        x: cell.x + 0.5,
+                        y: cell.y + 0.5,
+                        vx: direction * (0.18 + Math.random() * 0.45) + (Math.random() - 0.5) * 0.18,
+                        vy: -(0.65 + Math.random() * 0.8),
+                        descending: false,
+                        dead: false,
+                        colorIndex: cellIndex * 2 + duplicate
+                    });
+                }
+            });
+            st.specialOriginCells = [];
+            st.bombFragments = fragments;
+            st.bombFragmentsStartedMs = st.elapsedMs;
+            st.bombRemoved = 0;
+            st.phase = 'bomb-fragments';
+            st.message = '폭발 · 8개 픽셀 조각 낙하';
+            playTetrisSound('bomb');
+        }
+
+        function updateTetrisBombFragments(st) {
+            st.bombFragments.forEach(fragment => {
+                for (let step = 0; step < 2 && !fragment.dead; step++) {
+                    fragment.vy += 0.09;
+                    fragment.x += fragment.vx / 2;
+                    fragment.y += fragment.vy / 2;
+                    if (fragment.x < 0) {
+                        fragment.x = 0;
+                        fragment.vx = Math.abs(fragment.vx);
+                    } else if (fragment.x >= TETRIS_WIDTH) {
+                        fragment.x = TETRIS_WIDTH - 0.01;
+                        fragment.vx = -Math.abs(fragment.vx);
+                    }
+                    if (fragment.vy >= 0) fragment.descending = true;
+                    if (!fragment.descending) continue;
+                    const x = Math.max(0, Math.min(TETRIS_WIDTH - 1, Math.floor(fragment.x)));
+                    const y = Math.floor(fragment.y);
+                    if (y >= TETRIS_HEIGHT) {
+                        fragment.dead = true;
+                    } else if (y >= 0 && st.board[y][x]) {
+                        st.board[y][x] = null;
+                        st.score += 75;
+                        st.bombRemoved++;
+                        fragment.dead = true;
+                        addTetrisParticles(st, [{ x, y }], 2);
+                        playTone(420 + st.bombRemoved * 35, 0.07, 'square', 0.05);
+                    }
+                }
+            });
+            st.bombFragments = st.bombFragments.filter(fragment => !fragment.dead);
+            if (!st.bombFragments.length || st.elapsedMs - st.bombFragmentsStartedMs >= 3200) {
+                st.bombFragments = [];
+                st.message = `폭발 블록 종료 · ${st.bombRemoved}칸 제거`;
+                spawnTetrisPiece(st);
+            }
+        }
+
+        function lockTetrisPiece(st) {
+            const piece = st.active;
+            if (!piece) return;
+            if (piece.special === 'prism') {
+                beginPrismErase(st, piece);
+                return;
+            }
+            if (piece.special === 'bomb') {
+                beginBombFuse(st, piece);
+                return;
+            }
+
+            const cells = tetrisPieceCells(piece);
+            if (cells.some(cell => cell.y < 0)) {
+                lose('블록이 천장에 닿았습니다');
+                return;
+            }
+            cells.forEach(cell => { st.board[cell.y][cell.x] = TETRIS_COLORS[piece.type]; });
+            st.active = null;
+            addTetrisParticles(st, cells.filter(cell => cell.y >= TETRIS_HEIGHT - 2), 1);
+            playTetrisSound('lock');
+            const rows = fullTetrisRows(st);
+            if (rows.length) {
+                startTetrisLineClear(st, rows);
+            } else {
+                st.combo = -1;
+                spawnTetrisPiece(st);
+            }
+        }
+
+        function updateTetris(st) {
+            st.elapsedMs += TICK_MS;
+            updateTetrisParticles(st);
+            if (st.phase === 'line-clear') {
+                if (st.elapsedMs >= st.lineEffectUntilMs) finishTetrisLineClear(st);
+                return;
+            }
+            if (st.phase === 'prism-erase') {
+                if (st.elapsedMs >= st.specialEffectUntilMs) finishPrismErase(st);
+                return;
+            }
+            if (st.phase === 'bomb-fuse') {
+                const progress = (st.elapsedMs - st.bombFuseStartedMs) / 1200;
+                const interval = progress < 0.45 ? 260 : progress < 0.75 ? 150 : 70;
+                if (st.elapsedMs >= st.nextBombBeepAtMs) {
+                    playTone(240 + progress * 380, 0.055, 'square', 0.055);
+                    st.nextBombBeepAtMs = st.elapsedMs + interval;
+                }
+                if (st.elapsedMs >= st.bombFuseUntilMs) explodeTetrisBomb(st);
+                return;
+            }
+            if (st.phase === 'bomb-fragments') {
+                updateTetrisBombFragments(st);
+                return;
+            }
+            if (st.phase !== 'playing' || !st.active) return;
+
+            st.dropAccumulatorMs += TICK_MS;
+            const dropInterval = Math.max(90, 720 - (st.level - 1) * 55);
+            while (st.dropAccumulatorMs >= dropInterval && st.active && !st.over) {
+                st.dropAccumulatorMs -= dropInterval;
+                if (canPlaceTetrisPiece(st, st.active, st.active.matrix, st.active.x, st.active.y + 1)) {
+                    st.active.y++;
+                } else {
+                    lockTetrisPiece(st);
+                }
+            }
+        }
+
+        function drawTetrisLogicalCell(buffer, x, y, color) {
+            const pixelX = TETRIS_X + x * TETRIS_CELL;
+            const pixelY = TETRIS_Y + y * TETRIS_CELL;
+            rect(buffer, pixelX, pixelY, TETRIS_CELL, TETRIS_CELL, color);
+        }
+
+        function tetrisSpecialColor(special, index, tick, darkPhase = false) {
+            if (special === 'prism') return TETRIS_PRISM_COLORS[(index + Math.floor(tick / 2)) % TETRIS_PRISM_COLORS.length];
+            if (special === 'bomb') return TETRIS_BOMB_COLORS[(index + (darkPhase ? 0 : 1)) % TETRIS_BOMB_COLORS.length];
+            return null;
+        }
+
+        function drawTetrisPiece(buffer, piece, st) {
+            const darkPhase = Math.floor(st.tick / 2) % 2 === 0;
+            tetrisPieceCells(piece).forEach((cell, index) => {
+                const color = piece.special
+                    ? tetrisSpecialColor(piece.special, index, st.tick, darkPhase)
+                    : TETRIS_COLORS[piece.type];
+                drawTetrisLogicalCell(buffer, cell.x, cell.y, color);
+            });
+        }
+
+        function drawTetrisPreview(st, buffer) {
+            const descriptor = st.nextPieces[0];
+            if (!descriptor) return;
+            const boxX = 35;
+            const boxY = 7;
+            rect(buffer, boxX, boxY, 22, 16, '#0f172a');
+            hline(buffer, boxX, boxX + 21, boxY, C.slate);
+            hline(buffer, boxX, boxX + 21, boxY + 15, C.slate);
+            vline(buffer, boxX, boxY, boxY + 15, C.slate);
+            vline(buffer, boxX + 21, boxY, boxY + 15, C.slate);
+            const matrix = TETRIS_BASE_SHAPES[descriptor.type];
+            const previewCells = tetrisMatrixCells(matrix);
+            const startX = boxX + Math.floor((22 - matrix[0].length * TETRIS_CELL) / 2);
+            const startY = boxY + Math.floor((16 - matrix.length * TETRIS_CELL) / 2);
+            previewCells.forEach((cell, index) => {
+                const color = descriptor.special
+                    ? tetrisSpecialColor(descriptor.special, index, st.tick, Math.floor(st.tick / 2) % 2 === 0)
+                    : TETRIS_COLORS[descriptor.type];
+                rect(buffer, startX + cell.x * TETRIS_CELL, startY + cell.y * TETRIS_CELL, TETRIS_CELL, TETRIS_CELL, color);
+            });
+        }
+
+        function renderTetris(st, buffer) {
+            rect(buffer, TETRIS_X, TETRIS_Y, TETRIS_WIDTH * TETRIS_CELL, TETRIS_HEIGHT * TETRIS_CELL, '#030712');
+            hline(buffer, TETRIS_X - 1, TETRIS_X + TETRIS_WIDTH * TETRIS_CELL, TETRIS_Y - 1, '#1e3a8a');
+            hline(buffer, TETRIS_X - 1, TETRIS_X + TETRIS_WIDTH * TETRIS_CELL, TETRIS_Y + TETRIS_HEIGHT * TETRIS_CELL, '#1e3a8a');
+            vline(buffer, TETRIS_X - 1, TETRIS_Y - 1, TETRIS_Y + TETRIS_HEIGHT * TETRIS_CELL, '#1e3a8a');
+            vline(buffer, TETRIS_X + TETRIS_WIDTH * TETRIS_CELL, TETRIS_Y - 1, TETRIS_Y + TETRIS_HEIGHT * TETRIS_CELL, '#1e3a8a');
+
+            st.board.forEach((row, y) => row.forEach((color, x) => {
+                if (color) drawTetrisLogicalCell(buffer, x, y, color);
+            }));
+
+            if (st.phase === 'line-clear') {
+                const effectAge = st.elapsedMs - st.lineEffectStartedMs;
+                const effectColor = effectAge < 120 ? C.empty : effectAge < 240 ? C.yellow : C.cyan;
+                st.clearingRows.forEach(y => {
+                    for (let x = 0; x < TETRIS_WIDTH; x++) drawTetrisLogicalCell(buffer, x, y, effectColor);
+                });
+                if (st.clearingRows.length === 4) {
+                    const rainbow = TETRIS_PRISM_COLORS[Math.floor(st.tick / 2) % TETRIS_PRISM_COLORS.length];
+                    hline(buffer, 1, 32, 3, rainbow);
+                    vline(buffer, 1, 3, 56, rainbow);
+                }
+            }
+
+            st.afterimages.forEach(effect => drawTetrisLogicalCell(buffer, effect.x, effect.y, '#334155'));
+            st.dropTrails.forEach(trail => {
+                const x = TETRIS_X + trail.x * TETRIS_CELL + 1;
+                const fromY = TETRIS_Y + Math.max(0, trail.fromY) * TETRIS_CELL;
+                const toY = TETRIS_Y + Math.min(TETRIS_HEIGHT - 1, trail.toY) * TETRIS_CELL;
+                vline(buffer, x, fromY, toY, '#164e63');
+            });
+            if (st.active) drawTetrisPiece(buffer, st.active, st);
+
+            if (st.phase === 'prism-erase') {
+                st.specialOriginCells.forEach((cell, index) => drawTetrisLogicalCell(buffer, cell.x, cell.y, TETRIS_PRISM_COLORS[(index + st.tick) % TETRIS_PRISM_COLORS.length]));
+                st.pendingEraseTargets.forEach(target => drawTetrisLogicalCell(buffer, target.x, target.y, st.tick % 2 ? C.empty : C.yellow));
+            }
+            if (st.phase === 'bomb-fuse') {
+                const progress = Math.min(1, (st.elapsedMs - st.bombFuseStartedMs) / 1200);
+                const intervalTicks = progress < 0.45 ? 3 : progress < 0.75 ? 2 : 1;
+                const darkPhase = Math.floor(st.tick / intervalTicks) % 2 === 0;
+                st.specialOriginCells.forEach((cell, index) => {
+                    const color = tetrisSpecialColor('bomb', index, st.tick, darkPhase);
+                    drawTetrisLogicalCell(buffer, cell.x, cell.y, color);
+                });
+            }
+            st.bombFragments.forEach(fragment => {
+                const x = Math.max(0, Math.min(TETRIS_WIDTH - 1, Math.floor(fragment.x)));
+                const y = Math.max(0, Math.min(TETRIS_HEIGHT - 1, Math.floor(fragment.y)));
+                drawTetrisLogicalCell(buffer, x, y, TETRIS_BOMB_COLORS[fragment.colorIndex % TETRIS_BOMB_COLORS.length]);
+            });
+
+            st.particles.forEach(particle => {
+                const x = TETRIS_X + Math.round(particle.x * TETRIS_CELL);
+                const y = TETRIS_Y + Math.round(particle.y * TETRIS_CELL);
+                setPixel(buffer, x, y, particle.color);
+            });
+
+            const danger = st.board.slice(0, 5).some(row => row.some(Boolean));
+            if (danger) {
+                hline(buffer, TETRIS_X - 1, TETRIS_X + TETRIS_WIDTH * TETRIS_CELL, TETRIS_Y - 1, C.red);
+                vline(buffer, TETRIS_X - 1, TETRIS_Y - 1, TETRIS_Y + 8, C.red);
+            }
+            drawTetrisPreview(st, buffer);
+
+            rect(buffer, 36, 27, 20, 3, '#0f172a');
+            const progressWidth = Math.min(20, Math.round(st.lines / TETRIS_TARGET_LINES * 20));
+            if (progressWidth) rect(buffer, 36, 27, progressWidth, 3, C.green);
+            for (let levelMark = 1; levelMark <= Math.min(9, st.level); levelMark++) setPixel(buffer, 36 + levelMark * 2, 34, C.yellow);
+        }
+
+        function tetrisGoalText(st) {
+            const phaseText = st.phase === 'bomb-fuse' ? ' · 폭발 대기' : st.phase === 'bomb-fragments' ? ` · 파편 ${st.bombFragments.length}개` : st.phase === 'prism-erase' ? ' · 프리즘 제거' : '';
+            return `줄 ${st.lines}/${TETRIS_TARGET_LINES} · 레벨 ${st.level} · 다음 ${tetrisDescriptorName(st.nextPieces[0])}${phaseText}`;
+        }
+
+        // 9. 픽셀 폭탄 미로전
+        const MAZE_BG = '#07111f';
+        const MAZE_STEEL = '#334155';
+        const MAZE_SOFT = '#b45309';
+        const MAZE_SOFT_EDGE = '#f59e0b';
+        const MAZE_DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+        function mazeInside(x, y) {
+            return x > 0 && x < SIZE - 1 && y > 0 && y < SIZE - 1;
+        }
+
+        function mazeHardWall(st, x, y) {
+            return !mazeInside(x, y) || st.map[y][x] === MAZE_STEEL;
+        }
+
+        function mazeBombAt(st, x, y) {
+            return st.bombs.find(bomb => bomb.x === x && bomb.y === y);
+        }
+
+        function mazeCanWalk(st, x, y, ignoreBomb = false) {
+            return mazeInside(x, y) && !mazeHardWall(st, x, y) && !st.softBlocks.has(key(x, y)) && (ignoreBomb || !mazeBombAt(st, x, y));
+        }
+
+        function mazeSafeStartArea(x, y) {
+            return x <= 4 && y <= 4;
+        }
+
+        function mazeCandidateCells(st, minDistance = 0) {
+            const cells = [];
+            for (let y = 2; y < SIZE - 2; y++) {
+                for (let x = 2; x < SIZE - 2; x++) {
+                    if (mazeHardWall(st, x, y) || mazeSafeStartArea(x, y) || distance({ x, y }, st.player) < minDistance) continue;
+                    cells.push({ x, y });
+                }
+            }
+            return cells;
+        }
+
+        function initBombMaze() {
+            const map = makeMap(MAZE_BG);
+            border(map, MAZE_STEEL);
+            for (let y = 6; y < SIZE - 1; y += 6) {
+                for (let x = 6; x < SIZE - 1; x += 6) setPixel(map, x, y, MAZE_STEEL);
+            }
+            const st = createBaseState(map, [MAZE_STEEL], '적 6마리를 제거하고 열린 출구로 탈출');
+            st.player = { x: 2, y: 2, color: C.cyan, accent: C.empty };
+            st.softBlocks = new Set();
+            st.bombs = [];
+            st.explosions = [];
+            st.items = [];
+            st.enemies = [];
+            st.lives = 3;
+            st.bombCapacity = 1;
+            st.bombRange = 2;
+            st.shields = 0;
+            st.safeUntilTick = 0;
+            st.enemyTarget = 6;
+            st.exit = null;
+
+            const candidates = shuffle(mazeCandidateCells(st, 7));
+            candidates.slice(0, 105).forEach(cell => st.softBlocks.add(key(cell.x, cell.y)));
+            const exitCell = candidates.find(cell => st.softBlocks.has(key(cell.x, cell.y)) && distance(cell, st.player) > 55);
+            st.exit = exitCell || candidates[0];
+            st.softBlocks.add(key(st.exit.x, st.exit.y));
+            st.exit.revealed = false;
+
+            const enemyCells = shuffle(candidates.filter(cell => (
+                !st.softBlocks.has(key(cell.x, cell.y)) && distance(cell, st.player) > 45 && !samePos(cell, st.exit)
+            ))).slice(0, st.enemyTarget);
+            enemyCells.forEach((cell, index) => st.enemies.push({
+                x: cell.x,
+                y: cell.y,
+                color: [C.red, C.pink, C.purple, C.orange, C.green, C.yellow][index % 6],
+                dir: MAZE_DIRECTIONS[index % MAZE_DIRECTIONS.length],
+                dead: false
+            }));
+            st.message = 'Space로 폭탄 설치 · 벽을 부수고 출구를 찾으세요';
+            return st;
+        }
+
+        function destroyMazeSoftBlock(st, x, y) {
+            const position = key(x, y);
+            if (!st.softBlocks.delete(position)) return false;
+            st.score += 10;
+            playArcadeSound('maze-break');
+            if (samePos({ x, y }, st.exit)) {
+                if (st.enemies.length) {
+                    st.message = `출구 봉인 해제 대기 · 적 ${st.enemies.length}마리를 제거하세요`;
+                } else {
+                    revealMazeExit(st);
+                }
+            } else if (Math.random() < 0.23) {
+                const kinds = ['bomb', 'range', 'shield'];
+                st.items.push({ x, y, kind: kinds[randInt(0, kinds.length - 1)] });
+            }
+            return true;
+        }
+
+        function mazeExplosionHits(st, x, y) {
+            return st.explosions.some(explosion => explosion.cells.some(cell => cell.x === x && cell.y === y));
+        }
+
+        function damageMazePlayer(st, reason) {
+            if (st.tick < st.safeUntilTick || st.over) return;
+            if (st.shields > 0) {
+                st.shields--;
+                st.safeUntilTick = st.tick + 8;
+                st.message = '보호막이 폭발을 막았습니다';
+                playArcadeSound('maze-shield');
+                return;
+            }
+            st.lives--;
+            playArcadeSound('plane-hit');
+            if (st.lives <= 0) {
+                lose(reason || '폭발에 휘말렸습니다');
+                return;
+            }
+            st.player.x = 2;
+            st.player.y = 2;
+            st.safeUntilTick = st.tick + 10;
+            st.message = `${reason || '피격'} · 남은 기회 ${st.lives}`;
+        }
+
+        function detonateMazeBomb(st, bomb) {
+            if (bomb.detonated) return;
+            bomb.detonated = true;
+            const cells = [{ x: bomb.x, y: bomb.y }];
+            MAZE_DIRECTIONS.forEach(([dx, dy]) => {
+                for (let length = 1; length <= bomb.range; length++) {
+                    const x = bomb.x + dx * length;
+                    const y = bomb.y + dy * length;
+                    if (mazeHardWall(st, x, y)) break;
+                    cells.push({ x, y });
+                    if (st.softBlocks.has(key(x, y))) {
+                        destroyMazeSoftBlock(st, x, y);
+                        break;
+                    }
+                }
+            });
+            st.explosions.push({ cells, expiresAtTick: st.tick + 4 });
+            playArcadeSound('maze-blast');
+            cells.forEach(cell => {
+                const chained = mazeBombAt(st, cell.x, cell.y);
+                if (chained && chained !== bomb) chained.fuseAtTick = st.tick;
+                if (samePos(cell, st.player)) damageMazePlayer(st, '폭발에 휘말렸습니다');
+                st.enemies.forEach(enemy => {
+                    if (!enemy.dead && samePos(cell, enemy)) {
+                        enemy.dead = true;
+                        st.score += 100;
+                        playArcadeSound('maze-enemy');
+                    }
+                });
+            });
+        }
+
+        function collectMazeItem(st) {
+            const index = st.items.findIndex(item => samePos(item, st.player));
+            if (index < 0) return;
+            const item = st.items[index];
+            st.items.splice(index, 1);
+            if (item.kind === 'bomb') {
+                st.bombCapacity = Math.min(3, st.bombCapacity + 1);
+                st.message = `폭탄 보급 · 동시 설치 ${st.bombCapacity}개`;
+            } else if (item.kind === 'range') {
+                st.bombRange = Math.min(5, st.bombRange + 1);
+                st.message = `화염 거리 증가 · ${st.bombRange}칸`;
+            } else {
+                st.shields = Math.min(2, st.shields + 1);
+                st.message = `보호막 획득 · ${st.shields}회`;
+            }
+            playArcadeSound('maze-item');
+        }
+
+        function revealMazeExit(st, message = '출구 발견 · 적을 모두 제거한 뒤 탈출하세요') {
+            if (st.exit.revealed) return;
+            st.softBlocks.delete(key(st.exit.x, st.exit.y));
+            st.exit.revealed = true;
+            st.message = message;
+            playArcadeSound('maze-exit');
+        }
+
+        function moveBombMaze(st, dx, dy) {
+            const x = st.player.x + dx;
+            const y = st.player.y + dy;
+            if (!mazeCanWalk(st, x, y)) return;
+            st.player.x = x;
+            st.player.y = y;
+            st.player.dir = { x: dx, y: dy };
+            collectMazeItem(st);
+            if (st.exit.revealed && samePos(st.player, st.exit)) {
+                if (st.enemies.length) {
+                    st.message = `출구는 열렸지만 적 ${st.enemies.length}마리가 남았습니다`;
+                } else {
+                    win(`미로 탈출 성공 · ${st.score}점`);
+                }
+            }
+        }
+
+        function actionBombMaze(st) {
+            if (st.bombs.length >= st.bombCapacity || mazeBombAt(st, st.player.x, st.player.y)) return;
+            st.bombs.push({
+                x: st.player.x,
+                y: st.player.y,
+                range: st.bombRange,
+                fuseAtTick: st.tick + 12,
+                lastBeepTick: st.tick,
+                detonated: false
+            });
+            st.message = `폭탄 설치 · ${Math.round(12 * TICK_MS / 100) / 10}초 후 폭발`;
+            playArcadeSound('maze-place');
+        }
+
+        function updateBombMaze(st) {
+            st.explosions = st.explosions.filter(explosion => explosion.expiresAtTick > st.tick);
+            st.bombs.forEach(bomb => {
+                if (!bomb.detonated && bomb.fuseAtTick - st.tick <= 5 && bomb.lastBeepTick !== st.tick && st.tick % 2 === 0) {
+                    bomb.lastBeepTick = st.tick;
+                    playArcadeSound('maze-fuse');
+                }
+                if (!bomb.detonated && st.tick >= bomb.fuseAtTick) detonateMazeBomb(st, bomb);
+            });
+            st.bombs = st.bombs.filter(bomb => !bomb.detonated);
+            if (mazeExplosionHits(st, st.player.x, st.player.y)) damageMazePlayer(st, '화염에 닿았습니다');
+
+            if (st.tick % 3 === 0) {
+                st.enemies.forEach(enemy => {
+                    if (enemy.dead) return;
+                    const choices = shuffle(MAZE_DIRECTIONS.slice()).filter(([dx, dy]) => mazeCanWalk(st, enemy.x + dx, enemy.y + dy));
+                    const direction = choices[0];
+                    if (direction) {
+                        enemy.x += direction[0];
+                        enemy.y += direction[1];
+                        enemy.dir = { x: direction[0], y: direction[1] };
+                    }
+                    if (mazeExplosionHits(st, enemy.x, enemy.y)) {
+                        enemy.dead = true;
+                        st.score += 100;
+                        playArcadeSound('maze-enemy');
+                    }
+                    if (samePos(enemy, st.player)) damageMazePlayer(st, '몬스터와 충돌했습니다');
+                });
+                st.enemies = st.enemies.filter(enemy => !enemy.dead);
+                if (!st.enemies.length) revealMazeExit(st, '적 전멸 · 초록 출구가 열렸습니다!');
+            }
+        }
+
+        function renderBombMaze(st, buffer) {
+            st.softBlocks.forEach(position => {
+                const [x, y] = position.split(',').map(Number);
+                setPixel(buffer, x, y, MAZE_SOFT);
+                if ((x + y) % 2 === 0) setPixel(buffer, x, y, MAZE_SOFT_EDGE);
+            });
+            if (st.exit.revealed) {
+                drawPlus(buffer, st.exit.x, st.exit.y, C.lime);
+                setPixel(buffer, st.exit.x, st.exit.y, C.empty);
+            }
+            st.items.forEach(item => {
+                const colors = { bomb: C.yellow, range: C.red, shield: C.cyan };
+                drawPlus(buffer, item.x, item.y, colors[item.kind]);
+            });
+            st.bombs.forEach(bomb => {
+                const pulse = bomb.fuseAtTick - st.tick <= 5 && st.tick % 2 === 0;
+                setPixel(buffer, bomb.x, bomb.y, pulse ? C.empty : C.black);
+                setPixel(buffer, bomb.x, bomb.y - 1, C.red);
+            });
+            st.explosions.forEach(explosion => explosion.cells.forEach(cell => {
+                setPixel(buffer, cell.x, cell.y, st.tick % 2 ? C.yellow : C.orange);
+            }));
+            st.enemies.forEach(enemy => drawPlus(buffer, enemy.x, enemy.y, enemy.color));
+            if (st.tick >= st.safeUntilTick || st.tick % 2 === 0) drawPlus(buffer, st.player.x, st.player.y, st.player.color);
+        }
+
+        function bombMazeGoalText(st) {
+            const exitText = st.exit.revealed ? '출구 열림' : '적 전멸 시 출구 열림';
+            return `적 ${st.enemies.length}/${st.enemyTarget} · ${exitText} · 폭탄 ${st.bombs.length}/${st.bombCapacity} · 화염 ${st.bombRange} · 보호막 ${st.shields}`;
+        }
+
+
+        // 10. 픽셀 개구리 대탈출
+        const FROG_BANK = '#14532d';
+        const FROG_GRASS = '#166534';
+        const FROG_ROAD = '#1f2937';
+        const FROG_WATER = '#075985';
+        const FROG_LOG = '#92400e';
+        const FROG_LOG_EDGE = '#f59e0b';
+        const FROG_HOME = '#84cc16';
+        const FROG_LANE_Y = [53, 49, 45, 41, 37];
+        const FROG_RIVER_Y = [29, 25, 21, 17, 13, 9];
+        const FROG_HOME_X = [7, 18, 29, 40, 51];
+        const FROG_JUMP_DURATION_MS = 700; // 한 칸 이동 자체가 약 0.7초 동안 보이도록 애니메이션
+
+        function buildFroggerMap() {
+            const map = makeMap(FROG_GRASS);
+            rect(map, 0, 0, SIZE, 9, FROG_BANK);
+            rect(map, 0, 9, SIZE, 23, FROG_WATER);
+            rect(map, 0, 32, SIZE, 5, FROG_GRASS);
+            rect(map, 0, 37, SIZE, 18, FROG_ROAD);
+            rect(map, 0, 55, SIZE, 5, FROG_GRASS);
+
+            FROG_LANE_Y.forEach(y => {
+                for (let x = 2; x < SIZE - 2; x += 6) setPixel(map, x, y + 2, C.slate);
+            });
+            hline(map, 0, SIZE - 1, 32, C.lime);
+            hline(map, 0, SIZE - 1, 36, C.lime);
+            FROG_HOME_X.forEach(x => {
+                rect(map, x - 3, 2, 7, 5, '#052e16');
+                setPixel(map, x, 6, FROG_HOME);
+            });
+            return map;
+        }
+
+        function makeFroggerVehicles() {
+            const colors = [C.red, C.orange, C.yellow, C.pink, C.purple];
+            return FROG_LANE_Y.map((y, index) => ({
+                y,
+                dir: index % 2 === 0 ? 1 : -1,
+                moveEvery: [5, 1, 4, 1, 6][index], // 2개 차선은 고속, 나머지는 저속~중속
+                vehicles: [0, 1, 2].map(vehicleIndex => ({
+                    x: 3 + vehicleIndex * 20 + (index * 7) % 13,
+                    len: 6 + ((index + vehicleIndex) % 3),
+                    color: colors[index]
+                }))
+            }));
+        }
+
+        function makeFroggerLogs() {
+            return FROG_RIVER_Y.map((y, index) => ({
+                y,
+                dir: index % 2 === 0 ? -1 : 1,
+                moveEvery: [6, 1, 5, 3, 1, 4][index], // 2개 수로는 고속, 나머지는 속도 차이를 크게 구성
+                logs: [0, 1, 2].map(logIndex => ({
+                    x: -3 + logIndex * 22 + (index * 5) % 9,
+                    len: 9 + ((index + logIndex) % 3) * 2
+                }))
+            }));
+        }
+
+        function initFrogger() {
+            const st = createBaseState(buildFroggerMap(), [], '5개의 도착지를 모두 점령');
+            st.player = { x: 29, y: 57, color: C.lime, accent: C.yellow };
+            st.start = { x: 29, y: 57 };
+            st.roadLanes = makeFroggerVehicles();
+            st.riverLanes = makeFroggerLogs();
+            st.homes = new Set();
+            st.lives = 3;
+            st.crossings = 0;
+            st.bestY = st.player.y;
+            st.jump = null;
+            st.message = '도로와 강을 건너 5개의 초록 도착지를 채우세요';
+            return st;
+        }
+
+        function resetFroggerPlayer(st) {
+            st.jump = null;
+            st.player.x = st.start.x;
+            st.player.y = st.start.y;
+            st.bestY = st.player.y;
+        }
+
+        function damageFrogger(st, reason, soundName = 'frog-hit') {
+            if (st.over) return;
+            st.lives--;
+            playArcadeSound(soundName);
+            if (st.lives <= 0) {
+                lose(reason || '개구리가 길을 건너지 못했습니다');
+                return;
+            }
+            resetFroggerPlayer(st);
+            st.message = `${reason} · 남은 기회 ${st.lives}`;
+        }
+
+        function froggerLaneAt(st, y, type) {
+            const lanes = type === 'river' ? st.riverLanes : st.roadLanes;
+            return lanes.find(lane => lane.y === y) || null;
+        }
+
+        function froggerVehicleHit(st) {
+            const lane = froggerLaneAt(st, st.player.y, 'road');
+            if (!lane) return false;
+            return lane.vehicles.some(vehicle => st.player.x >= vehicle.x - 1 && st.player.x <= vehicle.x + vehicle.len);
+        }
+
+        function froggerLogAt(st, x = st.player.x, y = st.player.y) {
+            const lane = froggerLaneAt(st, y, 'river');
+            if (!lane) return null;
+            const log = lane.logs.find(item => x >= item.x && x <= item.x + item.len - 1);
+            return log ? { lane, log } : null;
+        }
+
+        function checkFroggerGoal(st) {
+            if (st.player.y > 5) return false;
+            let slot = -1;
+            let nearest = Infinity;
+            FROG_HOME_X.forEach((x, index) => {
+                const gap = Math.abs(st.player.x - x);
+                if (gap <= 3 && gap < nearest) {
+                    slot = index;
+                    nearest = gap;
+                }
+            });
+            if (slot < 0) {
+                damageFrogger(st, '도착 지점을 놓쳤습니다', 'frog-water');
+                return true;
+            }
+            if (st.homes.has(slot)) {
+                damageFrogger(st, '이미 점령한 도착지입니다', 'frog-hit');
+                return true;
+            }
+            st.homes.add(slot);
+            st.crossings++;
+            st.score += 200;
+            playArcadeSound('frog-goal');
+            if (st.homes.size >= FROG_HOME_X.length) {
+                win(`5개 도착지 점령 성공 · ${st.score}점`);
+                return true;
+            }
+            resetFroggerPlayer(st);
+            st.message = `도착 성공 ${st.homes.size}/5 · 다음 도착지를 향하세요`;
+            return true;
+        }
+
+        function checkFroggerHazard(st) {
+            if (st.over) return;
+            if (froggerVehicleHit(st)) {
+                damageFrogger(st, '자동차와 충돌했습니다', 'frog-hit');
+                return;
+            }
+            if (froggerLaneAt(st, st.player.y, 'river') && !froggerLogAt(st)) {
+                damageFrogger(st, '강물에 빠졌습니다', 'frog-water');
+            }
+        }
+
+        function moveFrogger(st, dx, dy) {
+            // 점프 중에는 다음 이동을 받지 않습니다.
+            if (st.jump) return;
+
+            const step = 4;
+            const nx = Math.max(1, Math.min(SIZE - 2, st.player.x + dx * step));
+            const ny = Math.max(5, Math.min(57, st.player.y + dy * step));
+            if (nx === st.player.x && ny === st.player.y) return;
+
+            st.player.dir = { x: dx, y: dy };
+            st.jump = {
+                fromX: st.player.x,
+                fromY: st.player.y,
+                toX: nx,
+                toY: ny,
+                dx,
+                dy,
+                startedAt: performance.now(),
+                duration: FROG_JUMP_DURATION_MS
+            };
+            playArcadeSound('frog-jump');
+            requestAnimationFrame(() => animateFroggerJump(st));
+        }
+
+        function animateFroggerJump(st) {
+            if (state !== st || mode !== 'game' || st.over || !st.jump) return;
+            updateFroggerJump(st);
+            render();
+            if (st.jump && !st.over) requestAnimationFrame(() => animateFroggerJump(st));
+        }
+
+        function completeFroggerJump(st) {
+            if (!st.jump) return false;
+            const jump = st.jump;
+            st.player.x = jump.toX;
+            st.player.y = jump.toY;
+            st.jump = null;
+
+            if (jump.dy < 0 && st.player.y < st.bestY) {
+                st.bestY = st.player.y;
+                st.score += 10;
+            }
+            if (checkFroggerGoal(st)) return true;
+            checkFroggerHazard(st);
+            return true;
+        }
+
+        function updateFroggerJump(st) {
+            if (!st.jump) return false;
+            if (performance.now() - st.jump.startedAt >= st.jump.duration) {
+                completeFroggerJump(st);
+                return true;
+            }
+            return false;
+        }
+
+        function froggerVisualPlayer(st) {
+            if (!st.jump) return st.player;
+            const elapsed = performance.now() - st.jump.startedAt;
+            const t = Math.max(0, Math.min(1, elapsed / st.jump.duration));
+            const eased = 0.5 - Math.cos(Math.PI * t) / 2;
+            const arc = Math.sin(Math.PI * t) * 1.5;
+            return {
+                x: Math.round(st.jump.fromX + (st.jump.toX - st.jump.fromX) * eased),
+                y: Math.round(st.jump.fromY + (st.jump.toY - st.jump.fromY) * eased - arc),
+                dir: st.player.dir,
+                color: st.player.color,
+                accent: st.player.accent
+            };
+        }
+
+        function moveFroggerObject(item, dir) {
+            item.x += dir;
+            if (dir > 0 && item.x > SIZE - 1) item.x = -item.len;
+            if (dir < 0 && item.x + item.len < 0) item.x = SIZE - 1;
+        }
+
+        function updateFrogger(st) {
+            st.roadLanes.forEach(lane => {
+                if (st.tick % lane.moveEvery !== 0) return;
+                lane.vehicles.forEach(vehicle => moveFroggerObject(vehicle, lane.dir));
+            });
+
+            // 점프 중에는 개구리가 공중에 있으므로 통나무 이동/충돌 판정을 잠시 보류합니다.
+            // 약 0.7초의 점프가 끝난 순간 목표 칸에서 판정합니다.
+            const wasJumping = Boolean(st.jump);
+            if (wasJumping) updateFroggerJump(st);
+
+            let carried = false;
+            if (!st.jump && !wasJumping && !st.over) {
+                const riverLane = froggerLaneAt(st, st.player.y, 'river');
+                if (riverLane && st.tick % riverLane.moveEvery === 0) {
+                    const riding = froggerLogAt(st);
+                    if (riding) {
+                        st.player.x += riverLane.dir;
+                        carried = true;
+                    }
+                }
+            }
+            st.riverLanes.forEach(lane => {
+                if (st.tick % lane.moveEvery !== 0) return;
+                lane.logs.forEach(log => moveFroggerObject(log, lane.dir));
+            });
+
+            if (carried && (st.player.x < 1 || st.player.x > SIZE - 2)) {
+                damageFrogger(st, '통나무와 함께 화면 밖으로 떠밀렸습니다', 'frog-water');
+                return;
+            }
+            if (!st.jump && !wasJumping && !st.over) checkFroggerHazard(st);
+        }
+
+        function drawFrog(buffer, player) {
+            setPixel(buffer, player.x, player.y, C.lime);
+            setPixel(buffer, player.x - 1, player.y, C.green);
+            setPixel(buffer, player.x + 1, player.y, C.green);
+            setPixel(buffer, player.x - 1, player.y - 1, C.yellow);
+            setPixel(buffer, player.x + 1, player.y - 1, C.yellow);
+            setPixel(buffer, player.x - 1, player.y + 1, C.green);
+            setPixel(buffer, player.x + 1, player.y + 1, C.green);
+        }
+
+        function renderFrogger(st, buffer) {
+            st.roadLanes.forEach(lane => lane.vehicles.forEach(vehicle => {
+                rect(buffer, vehicle.x, lane.y - 1, vehicle.len, 3, vehicle.color);
+                setPixel(buffer, vehicle.x + 1, lane.y + 1, C.black);
+                setPixel(buffer, vehicle.x + vehicle.len - 2, lane.y + 1, C.black);
+            }));
+
+            st.riverLanes.forEach(lane => lane.logs.forEach(log => {
+                rect(buffer, log.x, lane.y - 1, log.len, 3, FROG_LOG);
+                setPixel(buffer, log.x, lane.y, FROG_LOG_EDGE);
+                setPixel(buffer, log.x + log.len - 1, lane.y, FROG_LOG_EDGE);
+            }));
+
+            FROG_HOME_X.forEach((x, index) => {
+                if (st.homes.has(index)) drawFrog(buffer, { x, y: 4 });
+                else drawPlus(buffer, x, 4, FROG_HOME);
+            });
+            drawFrog(buffer, froggerVisualPlayer(st));
+        }
+
+        function froggerGoalText(st) {
+            return `도착 ${st.homes.size}/5 · 기회 ${st.lives} · 점수 ${st.score}`;
+        }
+
+        const GAMES = [
+            {
+                id: 'pacman',
+                title: '1. 미니 팩맨',
+                description: '먹이 40개를 모두 모읍니다. 점멸한 유령은 곧 5초 동안 2배 속도로 추격합니다.',
+                controls: '방향키: 한 칸 이동',
+                legend: [['플레이어', C.yellow], ['유령', C.red], ['먹이', C.gold], ['벽', C.wall]],
+                init: initPacman,
+                update: updatePacman,
+                move: movePacman,
+                render: renderPacman,
+                scoreText: st => `${st.score}/40`,
+                goalText: st => `남은 먹이 ${st.food.size}개`
+            },
+            {
+                id: 'snake',
+                title: '2. 스네이크',
+                description: '사과 30개가 목표입니다. 사과를 먹을 때마다 이동 속도가 5%씩 누적 증가합니다.',
+                controls: '방향키: 진행 방향 변경',
+                legend: [['머리', C.lime], ['몸', C.green], ['사과', C.red], ['벽', C.darkGreen]],
+                init: initSnake,
+                update: updateSnake,
+                move: moveSnake,
+                render: renderSnake,
+                scoreText: st => `${st.score}/30`,
+                goalText: st => `속도 ${Math.round(st.speedMultiplier * 100)}%`
+            },
+            {
+                id: 'airplane',
+                title: '3. 픽셀 비행기 슈팅',
+                description: '대형 전투기와 작은 정찰기를 합쳐 50기 격추합니다. 화면에는 최대 8기만 등장합니다.',
+                controls: '방향키: 이동 · Space: 발사',
+                legend: [['내 비행기', C.blue], ['대형 적', C.red], ['소형 적', C.pink], ['내 탄환', C.yellow], ['적 탄환', C.orange]],
+                init: initAirplane,
+                update: updateAirplane,
+                move: moveAirplane,
+                action: actionAirplane,
+                render: renderAirplane,
+                scoreText: st => `${st.score}/50 · 기체 ${st.lives}`
+            },
+            {
+                id: 'tank-defense',
+                title: '4. 고전 탱크 기지 방어전',
+                description: '벽돌을 파괴해 길을 만들고 적 탱크 15대를 격파합니다. 아래쪽 기지와 남은 기체를 지켜야 합니다.',
+                controls: '방향키: 탱크 이동/회전 · Space: 포탄 발사',
+                legend: [['플레이어', C.green], ['적 탱크', C.cyan], ['벽돌', TANK_BRICK], ['강철', TANK_STEEL], ['기지', TANK_BASE]],
+                init: initTankGame,
+                update: updateTankGame,
+                move: moveTankGame,
+                action: actionTankGame,
+                render: renderTankGame,
+                scoreText: st => `${st.score}/15 · 기체 ${st.lives}`,
+                goalText: st => `남은 적 ${st.targetEnemies - st.score}대 · 기지 ${st.base.alive ? '정상' : '파괴'}`
+            },
+            {
+                id: 'cyber-racing',
+                title: '5. 사이버 네온 레이싱 1:1',
+                description: '20초마다 양쪽 속도와 벽 길이가 증가합니다. 간헐적으로 나타나는 아이템을 먹으면 플레이어만 5초간 50% 빨라집니다.',
+                controls: '방향키: 바이크 방향 전환 · 반대 방향 즉시 전환 불가',
+                legend: [['플레이어', C.cyan], ['내 네온 벽', '#0891b2'], ['PC', C.pink], ['PC 네온 벽', '#be185d'], ['스피드업', C.lime]],
+                init: initNeonCycle,
+                update: updateNeonCycle,
+                move: moveNeonCycle,
+                render: renderNeonCycle,
+                scoreText: st => st.result === 'win' ? 'PLAYER WIN' : st.result === 'lose' ? 'PC WIN' : st.result === 'draw' ? 'DRAW' : 'PLAYER vs PC',
+                goalText: st => {
+                    const boostSeconds = Math.max(0, Math.ceil((st.playerBoostUntilMs - st.elapsedMs) / 1000));
+                    const boostText = boostSeconds ? ` · 아이템 부스트 ${boostSeconds}초` : '';
+                    return `기본 속도 ${Math.round(st.speedMultiplier * 100)}% · 네온 벽 ${st.trailLimit}칸${boostText}`;
+                }
+            },
+            {
+                id: 'brick-breaker',
+                title: '6. 픽셀 벽돌깨기',
+                description: '미사일은 5초간 10발을 자동 발사하고, 파이어볼은 다음 벽돌 하나를 관통 파괴합니다. 강철은 파괴할 수 없습니다.',
+                controls: '← →: 패들 이동 · Space: 공 발사',
+                legend: [['공', C.empty], ['패들/미사일', C.cyan], ['파이어볼', C.orange], ['1회 벽돌', C.green], ['2회 벽돌', C.orange], ['3회 벽돌', C.yellow], ['강철', BREAKOUT_STEEL], ['보급 벽돌', BREAKOUT_SPECIAL]],
+                init: initBreakout,
+                update: updateBreakout,
+                move: moveBreakout,
+                action: actionBreakout,
+                render: renderBreakout,
+                scoreText: st => `${st.destroyedBricks}/${st.targetBricks} · ${st.score}점 · 기체 ${st.lives}`,
+                goalText: st => {
+                    const effects = [];
+                    if (st.missileShotsRemaining > 0) effects.push(`미사일 ${st.missileShotsRemaining}발`);
+                    else if (st.missiles.length) effects.push('미사일 비행 중');
+                    if (st.fireballCharges > 0) effects.push('파이어볼 1회');
+                    const effectText = effects.length ? ` · ${effects.join(' · ')}` : '';
+                    return `남은 벽돌 ${st.targetBricks - st.destroyedBricks}개 · 공 ${st.balls.length}개 · 속도 ${Math.round(st.speedMultiplier * 100)}%${effectText}`;
+                }
+            },
+            {
+                id: 'memory-card',
+                title: '7. 픽셀 메모리 카드',
+                description: '처음 8초 동안 숫자 카운트와 함께 공개된 카드 위치를 기억합니다. 같은 그림 8쌍을 모두 찾으세요.',
+                controls: '방향키: 선택 커서 이동 · Space: 카드 선택/해제',
+                legend: [['커서', MEMORY_CURSOR], ['선택', C.yellow], ['카드 뒷면', MEMORY_BACK], ['맞춘 카드', C.green]],
+                init: initMemoryGame,
+                update: updateMemoryGame,
+                move: moveMemoryGame,
+                action: actionMemoryGame,
+                render: renderMemoryGame,
+                scoreText: st => `${st.pairs}/8쌍 · 기회 ${st.chances}`,
+                goalText: memoryGoalText
+            },
+            {
+                id: 'tetris',
+                title: '8. 픽셀 테트리스',
+                description: '14×25 공간에서 30줄을 완성합니다. 프리즘 블록은 최대 4칸을 뚫고, 점멸 폭발 블록은 8개 파편으로 퍼져 쌓인 블록을 제거합니다.',
+                controls: '← →: 이동 · ↓: 빠른 낙하 · ↑: 반시계 회전 · Space: 하드 드롭 · M: 음향 켜기/끄기',
+                legend: [['일반 블록', C.cyan], ['프리즘 블록', C.purple], ['폭발 블록', TETRIS_BOMB_COLORS[1]], ['쌓인 블록', C.blue]],
+                init: initTetris,
+                update: updateTetris,
+                move: moveTetris,
+                action: actionTetris,
+                render: renderTetris,
+                scoreText: st => `${st.score}점 · 줄 ${st.lines}/${TETRIS_TARGET_LINES} · Lv.${st.level}`,
+                goalText: tetrisGoalText
+            },
+            {
+                id: 'bomb-maze',
+                title: '9. 픽셀 폭탄 미로전',
+                description: '폭탄으로 벽을 부수고 보급품을 찾습니다. 적 6마리를 제거하면 초록 출구가 열리며, 그곳으로 탈출하면 됩니다.',
+                controls: '방향키: 이동 · Space: 폭탄 설치 · 폭발 화염과 몬스터를 피하세요',
+                legend: [['플레이어', C.cyan], ['파괴 벽', MAZE_SOFT], ['폭탄/화염', C.red], ['몬스터', C.pink], ['출구/보급', C.lime]],
+                init: initBombMaze,
+                update: updateBombMaze,
+                move: moveBombMaze,
+                action: actionBombMaze,
+                render: renderBombMaze,
+                scoreText: st => `${st.score}점 · 적 ${st.enemyTarget - st.enemies.length}/${st.enemyTarget} · 기회 ${st.lives}`,
+                goalText: bombMazeGoalText
+            },
+            {
+                id: 'frogger',
+                title: '10. 픽셀 개구리 대탈출',
+                description: '자동차가 달리는 도로와 통나무가 흐르는 강을 건너 5개의 도착지를 모두 점령합니다. 개구리 점프는 느리고, 차선과 수로마다 이동 속도 차이가 크게 납니다.',
+                controls: '방향키: 한 칸씩 약 0.7초 동안 점프 이동(점프 간격 느림) · 차선/수로마다 속도 차이 큼 · 통나무 위에서는 함께 이동',
+                legend: [['개구리', C.lime], ['자동차', C.red], ['통나무', FROG_LOG], ['강', FROG_WATER], ['도착지', FROG_HOME]],
+                init: initFrogger,
+                update: updateFrogger,
+                move: moveFrogger,
+                render: renderFrogger,
+                scoreText: st => `${st.score}점 · 도착 ${st.homes.size}/5 · 기회 ${st.lives}`,
+                goalText: froggerGoalText
+            }
+        ];
+
+        function populateGames() {
+            gameSelect.replaceChildren();
+            GAMES.forEach(game => {
+                const option = document.createElement('option');
+                option.value = game.id;
+                option.textContent = game.title;
+                gameSelect.appendChild(option);
+            });
+        }
+
+        function handleGameKey(event) {
+            if (mode !== 'game' || !state) return;
+            const activeTag = document.activeElement?.tagName;
+
+            // 모든 게임 공통 시작키: Enter
+            // 입력창/선택창을 조작 중일 때는 Enter를 가로채지 않습니다.
+            if (event.code === 'Enter') {
+                if (['INPUT', 'SELECT'].includes(activeTag)) return;
+                event.preventDefault();
+                if (!state.running || state.over) startGame();
+                return;
+            }
+
+            if (!state.running || state.over) return;
+            if (['INPUT', 'SELECT', 'BUTTON'].includes(activeTag)) return;
+            if (event.code === 'KeyM' && state.game.id === 'tetris') {
+                event.preventDefault();
+                toggleSound();
+                render();
+                return;
+            }
+            const movement = {
+                ArrowUp: [0, -1],
+                ArrowDown: [0, 1],
+                ArrowLeft: [-1, 0],
+                ArrowRight: [1, 0]
+            }[event.key];
+            if (movement) {
+                event.preventDefault();
+                state.game.move?.(state, movement[0], movement[1]);
+                render();
+            } else if (event.code === 'Space' && state.game.action) {
+                event.preventDefault();
+                state.game.action(state);
+                render();
+            }
+        }
+
+        function enterDrawMode() {
+            stopLoop();
+            mode = 'draw';
+            isPainting = false;
+            drawSize = Math.max(5, Math.min(100, parseInt(drawSizeInput.value, 10) || SIZE));
+            drawSizeInput.value = drawSize;
+            drawPixels = Array.from({ length: drawSize }, () => Array(drawSize).fill(C.empty));
+            gameCanvas.classList.add('draw-mode');
+            gameCanvas.width = DRAW_DISPLAY_SIZE;
+            gameCanvas.height = DRAW_DISPLAY_SIZE;
+            gameTitle.textContent = `${drawSize}x${drawSize} 픽셀 그림판`;
+            gameDesc.textContent = '색상을 고른 뒤 클릭하거나 드래그해 그립니다. 격자 선도 보이는 그대로 이미지에 저장됩니다.';
+            controlsText.textContent = '마우스: 클릭 또는 좌클릭 드래그';
+            statusText.textContent = '그림판';
+            scoreText.textContent = '0';
+            goalText.textContent = `${drawSize}x${drawSize} 자유 그리기`;
+            legend.replaceChildren();
+            renderDrawing();
+        }
+
+        function renderDrawing() {
+            if (!drawPixels.length) return;
+            if (gameCanvas.width !== DRAW_DISPLAY_SIZE || gameCanvas.height !== DRAW_DISPLAY_SIZE) {
+                gameCanvas.width = DRAW_DISPLAY_SIZE;
+                gameCanvas.height = DRAW_DISPLAY_SIZE;
+            }
+            ctx.imageSmoothingEnabled = false;
+            ctx.fillStyle = DRAW_GRID_COLOR;
+            ctx.fillRect(0, 0, DRAW_DISPLAY_SIZE, DRAW_DISPLAY_SIZE);
+            for (let y = 0; y < drawSize; y++) {
+                for (let x = 0; x < drawSize; x++) {
+                    const left = Math.round(x * DRAW_DISPLAY_SIZE / drawSize);
+                    const top = Math.round(y * DRAW_DISPLAY_SIZE / drawSize);
+                    const right = Math.round((x + 1) * DRAW_DISPLAY_SIZE / drawSize);
+                    const bottom = Math.round((y + 1) * DRAW_DISPLAY_SIZE / drawSize);
+                    ctx.fillStyle = drawPixels[y][x];
+                    ctx.fillRect(left + 1, top + 1, Math.max(1, right - left - 1), Math.max(1, bottom - top - 1));
+                }
+            }
+        }
+
+        function canvasCellFromEvent(event) {
+            const bounds = gameCanvas.getBoundingClientRect();
+            const size = mode === 'draw' ? drawSize : SIZE;
+            const borderLeft = gameCanvas.clientLeft || 0;
+            const borderTop = gameCanvas.clientTop || 0;
+            const contentWidth = gameCanvas.clientWidth || bounds.width;
+            const contentHeight = gameCanvas.clientHeight || bounds.height;
+            return {
+                x: Math.max(0, Math.min(size - 1, Math.floor((event.clientX - bounds.left - borderLeft) / contentWidth * size))),
+                y: Math.max(0, Math.min(size - 1, Math.floor((event.clientY - bounds.top - borderTop) / contentHeight * size)))
+            };
+        }
+
+        function paintAt(event) {
+            if (mode !== 'draw') return;
+            const cell = canvasCellFromEvent(event);
+            drawPixels[cell.y][cell.x] = paintMode === 'erase' ? C.empty : colorSelect.value;
+            renderDrawing();
+        }
+
+        function saveImage() {
+            const exportCanvas = document.createElement('canvas');
+            const exportContext = exportCanvas.getContext('2d');
+            const outputSize = 720;
+            const padding = 18;
+            exportCanvas.width = outputSize;
+            exportCanvas.height = outputSize;
+            exportContext.fillStyle = '#edf2f7';
+            exportContext.fillRect(0, 0, outputSize, outputSize);
+            exportContext.imageSmoothingEnabled = false;
+            exportContext.drawImage(gameCanvas, padding, padding, outputSize - padding * 2, outputSize - padding * 2);
+            const link = document.createElement('a');
+            link.href = exportCanvas.toDataURL('image/png');
+            const imageSizeName = mode === 'draw' ? `${drawSize}x${drawSize}` : `${gameCanvas.width}x${gameCanvas.height}`;
+            link.download = `${mode === 'draw' ? 'pixel_art' : state.game.id}_${imageSizeName}.png`;
+            link.click();
+        }
+
+        document.addEventListener('keydown', handleGameKey);
+        gameSelect.addEventListener('change', resetGame);
+        startBtn.addEventListener('click', startGame);
+        pauseBtn.addEventListener('click', pauseGame);
+        resetBtn.addEventListener('click', resetGame);
+        blankBtn.addEventListener('click', enterDrawMode);
+        saveBtn.addEventListener('click', saveImage);
+        soundBtn.addEventListener('click', toggleSound);
+
+        gameCanvas.addEventListener('pointerdown', event => {
+            if (mode !== 'draw' || event.button !== 0) return;
+            event.preventDefault();
+            gameCanvas.setPointerCapture(event.pointerId);
+            const cell = canvasCellFromEvent(event);
+            paintMode = drawPixels[cell.y][cell.x].toLowerCase() === colorSelect.value.toLowerCase() ? 'erase' : 'paint';
+            isPainting = true;
+            paintAt(event);
+        });
+
+        gameCanvas.addEventListener('pointermove', event => {
+            if (isPainting && (event.buttons & 1)) paintAt(event);
+        });
+
+        gameCanvas.addEventListener('pointerup', () => { isPainting = false; });
+        gameCanvas.addEventListener('pointercancel', () => { isPainting = false; });
+        gameCanvas.addEventListener('pointerleave', event => {
+            if (!(event.buttons & 1)) isPainting = false;
+        });
+
+        populateGames();
+        resetGame();
+    </script>
+</body>
+</html>
